@@ -31,7 +31,8 @@ object Notifications {
                 channel(REMINDERS, "Reminders", NotificationManager.IMPORTANCE_HIGH),
                 // The service plays the sound itself, on the alarm volume.
                 channel(ALARMS, "Alarms", NotificationManager.IMPORTANCE_HIGH, silent = true),
-                channel(BLOCK, "Phone block", NotificationManager.IMPORTANCE_HIGH),
+                // Makes a sound but does not pop up, since the block itself is already on screen.
+                channel(BLOCK, "Phone block", NotificationManager.IMPORTANCE_DEFAULT),
             ),
         )
     }
@@ -101,7 +102,7 @@ object Notifications {
         .setContentTitle("Phone blocked")
         .setContentText(text)
         .setCategory(NotificationCompat.CATEGORY_ALARM)
-        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         .setOnlyAlertOnce(true)
         .setOngoing(true)
         .build()

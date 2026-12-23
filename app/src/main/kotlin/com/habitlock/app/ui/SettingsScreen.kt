@@ -32,7 +32,20 @@ import com.habitlock.app.data.Snapshot
 import com.habitlock.core.model.*
 import com.habitlock.core.schedule.*
 import java.time.LocalDate
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.habitlock.app.account.Account
+import com.habitlock.app.block.BlockService
+import com.habitlock.app.block.ForegroundAppDetector
 import com.habitlock.core.sync.SupabaseException
 import java.time.Instant
 import java.time.ZoneId
@@ -42,6 +55,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(vm: MainViewModel) {
     Page {
         Title("Settings", modifier = Modifier.padding(vertical = 18.dp))
+        BlockingSection(vm)
+        PermissionsSection(vm)
         AccountSection(vm)
     }
 }
@@ -95,5 +110,89 @@ private fun AccountSection(vm: MainViewModel) {
             Btn("Sign out", Modifier.weight(1f), danger = true) { vm.signOut() }
             Btn("Stay", Modifier.weight(1f)) { confirm = null }
         }
+    }
+}
+
+@Composable
+private fun BlockingSection(vm: MainViewModel) {
+    val context = LocalContext.current
+    val settings by vm.settings.collectAsState()
+    val data by vm.data.collectAsState()
+    val names by produceState("", settings.allowedApps) {
+        val chosen = BlockService.essentialApps(context)
+        value = loadLaunchableApps(context).filter { it.packageName in chosen }.joinToString(", ") { it.label }.ifEmpty { "None" }
+    }
+    Section("Blocking")
+    SettingRow("Essential apps", names) { vm.push(Route.Apps) }
+    SettingRow("Test mode", "Shows the block screen now. You can close it at any time, and nothing is saved.", "Start", Colors.Champagne) {
+        val habits = data?.habits.orEmpty()
+        val habit = habits.firstOrNull { it.reminder == Reminder.Block } ?: habits.firstOrNull()
+        when {
+            habit == null -> vm.say("Add a habit first")
+            !SystemSettings.canDrawOverlays(context) -> {
+                vm.say("Allow Habitlock to display over other apps first")
+                context.open(SystemSettings.overlayIntent(context))
+            }
+            else -> BlockService.test(context, Occurrence(habit, LocalDate.now(), Status.Open))
+        }
+    }
+}
+
+private fun Context.open(intent: Intent) {
+    runCatching { startActivity(intent) }.onFailure { runCatching { startActivity(SystemSettings.appDetailsIntent(this)) } }
+}
+
+private class Permission(val name: String, val granted: Boolean, val why: String, val ask: () -> Unit)
+
+@Composable
+private fun PermissionsSection(vm: MainViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings by vm.settings.collectAsState()
+    var version by remember { mutableIntStateOf(0) }
+    // The user leaves for system settings and comes back, so look again every time.
+    LifecycleResumeEffect(Unit) { version++; onPauseOrDispose {} }
+    val runtime = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        version++
+        if (!granted) context.open(SystemSettings.appDetailsIntent(context))
+    }
+    val list = remember(version) {
+        buildList {
+            add(Permission("Notifications", SystemSettings.hasNotificationPermission(context), "Needed for reminders") {
+                if (Build.VERSION.SDK_INT >= 33) runtime.launch(Manifest.permission.POST_NOTIFICATIONS)
+            })
+            if (Build.VERSION.SDK_INT >= 34) {
+                val allowed = context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+                add(Permission("Full-screen alarms", allowed, "Needed to show alarms over the lock screen") {
+                    context.open(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}")))
+                })
+            }
+            add(Permission("Display over other apps", SystemSettings.canDrawOverlays(context), "Needed to block the phone") {
+                context.open(SystemSettings.overlayIntent(context))
+            })
+            add(Permission("Usage access", ForegroundAppDetector(context).hasAccess(), "Needed to notice when you leave an essential app") {
+                context.open(ForegroundAppDetector.settingsIntent())
+            })
+            add(Permission("Unrestricted battery", SystemSettings.isIgnoringBatteryOptimizations(context), "Keeps reminders on time") {
+                context.open(SystemSettings.batteryOptimizationIntent(context))
+            })
+            add(Permission("Notification shade guard", SystemSettings.isBlockGuardEnabled(context), "Optional. Closes the shade during a block") {
+                context.open(SystemSettings.accessibilityIntent())
+            })
+        }
+    }
+    Section("Permissions")
+    for (p in list) SettingRow(p.name, if (p.granted) null else p.why, if (p.granted) "Allowed" else "Allow", if (p.granted) Colors.Mute else Colors.Champagne, p.ask)
+    if (SystemSettings.isXiaomi) {
+        // Android offers no way to read these two, so the user confirms them by visiting.
+        @Composable fun step(id: String, name: String, why: String, intent: () -> Intent) {
+            val seen = id in settings.confirmedSteps
+            SettingRow(name, why, if (seen) "Opened" else "Open", if (seen) Colors.Mute else Colors.Champagne) {
+                scope.launch { vm.settingsRepo.confirmStep(id) }
+                context.open(intent())
+            }
+        }
+        step("autostart", "Autostart", "Xiaomi phones stop apps without it") { SystemSettings.autostartIntent(context) }
+        step("popups", "Pop-ups in background", "Turn on \"Display pop-up windows while running in the background\"") { SystemSettings.miuiPermissionEditorIntent(context) }
     }
 }

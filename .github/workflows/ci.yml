@@ -1,0 +1,19 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Robolectric Android jars
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../.m2-ci
+          key: m2-robolectric-${{ hashFiles('app/build.gradle.kts') }}
+      - name: Test and build (Docker)
+        env:
+          HABITLOCK_M2: ${{ github.workspace }}/../.m2-ci
+        run: mkdir -p "$HABITLOCK_M2" && ./build.sh test

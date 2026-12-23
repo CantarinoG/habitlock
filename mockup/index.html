@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Habitlock app mockup</title>
+<meta name="claude:search" content="Clickable phone mockup of Habitlock, a habit tracker for Android. Walk through sign in, today's habits, the habit editor, photo checks, alarms, the phone block screen, history, categories and settings. All-black screens with thin line drawings and a muted colour for each category and subcategory and white type. UI prototype, wireframe, app design.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--page:#1a1715;--ink:#fff;--mute:#aaa098;--line:#cdac8c;--hair:#cdac8c40;--pill:#1c1a19;--fail:#e58a78}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:16px/1.45 Roboto,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+h1,h2,h3,p{margin:0;font-weight:400}
+svg{display:block}
+.art path,.art circle,.ic path{fill:none;stroke:var(--line);stroke-linecap:round;stroke-linejoin:round}
+
+/* page around the phone */
+.stage{display:flex;justify-content:center;gap:clamp(24px,6vw,88px);padding:24px;align-items:flex-start}
+aside{width:230px;padding-top:12px}
+aside h1{font-size:32px;line-height:1.05;margin-bottom:10px}
+aside p{color:var(--mute);font-size:14px}
+#jump{margin:20px 0;display:grid}
+#jump button{min-height:44px;color:var(--mute);border-bottom:1px solid var(--hair)}
+#jump button:hover,#jump button[aria-current=true]{color:var(--ink)}
+#jump button[aria-current=true]{border-color:var(--line)}
+.phone{position:relative;flex:none;width:390px;height:clamp(640px,calc(100dvh - 48px),844px);background:var(--bg);border-radius:44px;overflow:hidden;box-shadow:0 0 0 2px #453b34,0 0 0 9px #060606,0 30px 60px #0009}
+.view{height:100%;overflow-y:auto;scrollbar-width:none;padding:0 22px 120px;position:relative}
+.view.full{padding-bottom:28px;display:flex;flex-direction:column}
+.view::-webkit-scrollbar{display:none}
+.bar{display:flex;justify-content:space-between;font-size:14px;font-weight:500;padding:14px 8px 8px;position:relative;z-index:2}
+
+/* shared pieces */
+.big{font-size:60px;letter-spacing:.09em;line-height:1;text-align:center;margin-right:-.09em;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);font-size:14px}
+.c{text-align:center}
+.head{display:flex;align-items:center;gap:8px;margin:8px 0 18px}
+.head h2{font-size:24px;flex:1}
+.head button{min-width:44px;min-height:44px}
+h3{font-size:18px;margin:30px 0 10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;width:100%;border-radius:25px;background:var(--pill);padding:0 20px}
+.btn.main{background:var(--line);color:#15100c;font-weight:500}
+.btn.text{background:none;color:var(--mute)}
+.btn.bad{color:var(--fail)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stack{display:grid;gap:10px}
+.behind{position:absolute;left:0;right:0;top:0;pointer-events:none;z-index:0}
+.over{position:relative;z-index:1}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:9px 0;border-bottom:1px solid var(--hair);text-align:left}
+.row>.g{flex:1}
+.row .t{display:block}
+.row time{font-variant-numeric:tabular-nums}
+.failed .t{color:var(--mute);text-decoration:line-through}
+.mark{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.mark i{width:26px;height:26px;border:1.5px solid var(--line);border-radius:50%;display:grid;place-items:center}
+.mark .done{background:var(--line)}
+.mark .done path{stroke:#15100c}
+.mark .failed{border-color:var(--fail)}
+.mark .failed path{stroke:var(--fail)}
+.tabs{position:absolute;z-index:5;left:14px;right:14px;bottom:16px;background:#1c1a19;box-shadow:0 0 0 1px #000,0 8px 30px 16px #000;border-radius:32px;display:grid;grid-template-columns:1fr 1fr 60px 1fr 1fr;align-items:center;padding:6px}
+.tabs button{display:grid;justify-items:center;gap:3px;font-size:13px;color:var(--mute);min-height:50px;align-content:center}
+.tabs button .ic path{stroke:var(--mute)}
+.tabs [aria-current=true]{color:var(--ink)}.tabs [aria-current=true] .ic path{stroke:var(--line)}
+.tabs .add{width:50px;height:50px;border-radius:50%;background:var(--line);margin:auto}
+.tabs .add .ic path{stroke:#15100c}
+#toast{position:absolute;z-index:8;left:18px;right:18px;bottom:98px;background:#f5efe9;color:#15100c;border-radius:18px;padding:6px 8px 6px 18px;display:flex;align-items:center;min-height:52px;font-size:15px}
+#toast span{flex:1}#toast button{font-weight:500;min-height:44px;padding:0 12px}
+
+/* category look */
+.bdg{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--line) 17%,#000)}
+.bdg.lg{width:104px;height:104px;border-radius:34px;margin:6px auto 12px}
+.tint{color:var(--line)}
+.failed .bdg{opacity:.55}
+.kind{display:flex;flex-wrap:wrap;gap:8px}
+.kind button{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px 4px 8px;border-radius:18px;border:1px solid var(--hair);color:var(--mute)}
+.kind .bdg{width:36px;height:36px;border-radius:12px}
+.kind [aria-pressed=true]{border-color:var(--line);color:var(--ink);background:color-mix(in srgb,var(--line) 12%,#000)}
+.pal,.icons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pal button{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--mute);padding:8px 0;border-radius:16px;border:1px solid transparent}
+.pal i{width:34px;height:34px;border-radius:50%;background:var(--line)}
+.pal [aria-pressed=true]{border-color:var(--line);color:var(--ink)}
+.icons button{height:62px;display:grid;place-items:center;border-radius:18px;border:1px solid transparent}
+.icons [aria-pressed=true]{border-color:var(--line);background:color-mix(in srgb,var(--line) 17%,#000)}
+
+/* now card */
+.now{margin:26px 0 8px;padding:18px;border:1px solid var(--line);border-radius:26px;background:var(--bg)}
+.now h2{font-size:22px;line-height:1.2;margin:2px 0 4px}
+.now .pair{margin-top:16px}
+
+/* form */
+label,.lab{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input:not([type=radio]),textarea,select{width:100%;min-height:48px;background:var(--pill);border:1px solid transparent;border-radius:16px;padding:12px 14px;font-size:16px}
+textarea{resize:vertical;min-height:92px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.days button{height:44px;border-radius:22px;border:1px solid var(--hair);text-align:center;color:var(--mute)}
+.days [aria-pressed=true]{border-color:var(--line);color:var(--ink);background:#cdac8c2b}
+.opt{border-bottom:1px solid var(--hair)}
+.opt>button{display:flex;gap:14px;align-items:center;width:100%;min-height:64px;padding:8px 0}
+.dot{width:20px;height:20px;border:1.5px solid var(--mute);border-radius:50%;flex:none}
+[aria-checked=true] .dot{border:6px solid var(--line)}
+.opt .more{padding:0 0 18px 34px}
+.opt .more label:first-child{margin-top:0}
+.save{position:sticky;bottom:-96px;margin-top:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:var(--pill)}
+.chip button{min-width:36px;min-height:44px;margin-right:-14px;color:var(--mute);text-align:center}
+.inline{display:flex;gap:8px;margin-top:10px}.inline .btn{width:auto;flex:none}
+
+/* history */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal span{font-size:13px;color:var(--mute)}
+.cal button{height:46px;display:grid;place-items:center;position:relative;font-size:14px}
+.cal svg{position:absolute;inset:0;margin:auto;width:42px;height:42px;transform:rotate(-90deg)}
+.cal [aria-pressed=true]{background:#cdac8c33;border-radius:16px}
+.cal :disabled{color:#6d655f;cursor:default}
+.meter{display:grid;grid-template-columns:40px 92px 1fr 44px;align-items:center;gap:10px;min-height:48px;font-size:16px}
+.meter .bdg{width:40px;height:40px;border-radius:13px}
+.meter.in{grid-template-columns:30px 82px 1fr 44px;padding-left:20px;min-height:40px;font-size:14px;color:var(--mute)}
+.meter.in .bdg{width:30px;height:30px;border-radius:10px}
+.meter span{overflow-wrap:anywhere}
+.group{padding:8px 0;border-bottom:1px solid var(--hair)}
+.meter b{height:3px;background:#2a2725;border-radius:2px;display:block}
+.meter b i{display:block;height:100%;background:var(--line);border-radius:2px}
+.meter span:last-child{text-align:right}
+
+/* takeovers */
+.grow{flex:1;min-height:20px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:13px}
+.app{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;margin:0 auto 5px}
+.app path{stroke:#fff!important}
+.finder{position:relative;flex:1;min-height:250px;border-radius:28px;background:linear-gradient(#3a322c,#211c19);display:grid;place-items:center;margin:12px 0;overflow:hidden}
+.finder::after{content:"";position:absolute;inset:auto 0 0;height:26%;background:#12100e;z-index:0}
+.finder .art{z-index:1;position:relative}
+.pick button{border:1px solid var(--hair);border-radius:18px;min-height:48px;text-align:center;font-size:14px;padding:4px}
+.pick [aria-pressed=true]{border-color:var(--line)}
+.shut{width:70px;height:70px;border-radius:50%;border:3px solid #fff;padding:5px;margin:14px auto 0}
+.shut::after{content:"";display:block;height:100%;border-radius:50%;background:#fff}
+.note{background:#24211f;border-radius:26px;padding:16px;margin-top:10px}
+.note .pair .btn{min-height:44px;background:#35302c}
+.draw path{stroke-dasharray:1;animation:d 1.5s ease-in-out infinite alternate}
+@keyframes d{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.draw path{animation:none}}
+@media(max-width:679px){
+ .stage{display:block;padding:0}
+ aside{width:auto;padding:8px 16px}
+ aside h1,aside p{display:none}
+ #jump{display:flex;overflow-x:auto;margin:0;gap:18px;scrollbar-width:none}
+ #jump button{flex:none;border:0;font-size:14px}#jump [aria-current=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--line)}
+ .phone{width:100%;height:calc(100dvh - 60px);min-height:560px;border-radius:28px 28px 0 0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+<aside>
+ <h1>Habitlock</h1>
+ <p>Tap through the phone, or jump to a screen. Habits and history are sample data.</p>
+ <nav id="jump" aria-label="Screens"></nav>
+</aside>
+<main class="phone" id="phone"><div id="app"></div><div id="toast" role="status" hidden></div></main>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* ---------- drawings: every shape is a list of strokes ---------- */
+const ART={
+ Water:['M0 187C35 190 60 188 72 184C64 150 64 112 69 88C72 72 84 68 84 54L84 36C94 40 106 40 116 36L116 54C116 68 128 72 131 88C136 112 136 150 128 184C112 191 90 191 72 184','M82 36C79 20 84 14 100 14C116 14 121 20 118 36C108 41 92 41 82 36'],
+ Sleep:['M128 28C78 30 50 70 58 114C66 160 120 178 160 144C122 150 92 124 94 88C95 62 108 40 128 28','M0 184C50 164 90 198 200 172','M150 60L150 78M141 69L159 69M172 98L172 108M167 103L177 103'],
+ Nutrition:['M0 112C60 104 140 104 200 110','M28 109C30 150 60 178 100 178C140 178 170 150 172 109','M58 107C52 76 86 62 100 86C112 62 148 74 142 107','M100 86C98 62 108 40 130 28C134 46 122 60 101 66'],
+ Exercise:['M0 162C24 164 42 164 40 148C36 122 40 98 48 82C58 93 74 91 82 78C94 104 122 122 152 126C178 130 188 142 182 160C140 168 80 164 40 162','M40 146C90 152 140 152 184 150','M92 92L79 104M106 104L93 117M122 114L110 128'],
+ Reading:['M100 62C78 44 48 42 18 50L18 152C48 144 78 146 100 164C122 146 152 144 182 152L182 50C152 42 122 44 100 62L100 164','M36 74C52 71 68 74 82 80M36 96C52 93 68 96 82 102M118 80C132 74 148 71 164 74M118 102C132 96 148 93 164 96'],
+ Heart:['M100 176C60 146 26 116 28 78C30 44 76 36 100 72C124 36 170 44 172 78C174 116 140 146 100 176','M56 106L82 106L94 84L108 126L118 106L144 106'],
+ Lotus:['M100 160C76 136 76 92 100 56C124 92 124 136 100 160','M78 102C64 88 48 84 34 84C34 124 60 154 100 160C140 154 166 124 166 84C152 84 136 88 122 102','M40 178C80 186 120 186 160 178'],
+ Idea:['M78 146C78 124 48 112 48 80C48 20 152 20 152 80C152 112 122 124 122 146L78 146','M80 164L120 164M88 180L112 180','M88 146C90 112 70 92 84 84C98 80 100 104 100 104C100 104 102 80 116 84C130 92 110 112 112 146'],
+ House:['M18 102L100 32L182 102','M42 84L42 172L158 172L158 84','M84 172L84 126C84 106 116 106 116 126L116 172'],
+ Work:['M24 70L176 70L176 166L24 166L24 70','M70 70C70 34 130 34 130 70','M24 106C70 126 130 126 176 106M100 112L100 132'],
+ Money:['M100 26C198 26 198 174 100 174C2 174 2 26 100 26','M124 78C110 62 78 66 78 84C78 104 124 96 124 118C124 138 90 140 74 124M100 54L100 146'],
+ Music:['M74 150L74 46L158 30L158 132','M74 150C74 174 32 176 32 154C32 132 74 130 74 150M158 132C158 156 116 158 116 136C116 114 158 112 158 132','M74 78L158 62'],
+ Writing:['M28 172L42 126L138 30C150 20 180 48 168 62L74 158L28 172','M120 48L152 80','M98 178C120 166 142 188 178 172'],
+ Weights:['M62 100L138 100','M44 56L62 56L62 144L44 144L44 56M138 56L156 56L156 144L138 144L138 56','M44 78L26 78L26 122L44 122M156 78L174 78L174 122L156 122'],
+ Medicine:['M48 152C20 124 36 104 52 88L88 52C116 24 176 84 148 112L112 148C96 164 72 176 48 152','M70 70L130 130'],
+ Hygiene:['M100 22C130 72 156 96 156 126C156 196 44 196 44 126C44 96 70 72 100 22','M70 128C70 148 82 160 98 162'],
+ People:['M70 96C38 96 38 42 70 42C102 42 102 96 70 96M18 168C20 106 120 106 122 168','M134 100C158 104 164 54 132 54M138 118C166 116 182 138 184 168'],
+ Coffee:['M36 76L140 76C140 130 132 168 88 168C44 168 36 130 36 76','M139 90C184 84 180 136 131 138','M70 56C60 42 80 36 70 20M106 56C96 42 116 36 106 20'],
+ Morning:['M100 62C152 62 152 138 100 138C48 138 48 62 100 62','M100 18L100 38M100 162L100 182M18 100L38 100M162 100L182 100M42 42L57 57M143 143L158 158M158 42L143 57M57 143L42 158'],
+ other:['M100 192C97 150 99 110 104 76','M102 134C70 134 48 112 42 78C78 80 100 102 102 134','M103 102C108 66 134 46 166 44C166 80 142 106 103 102']
+};
+const paths=(a,w,f=1)=>a.map((d,i)=>{const p=Math.max(0,Math.min(1,f*a.length-i));return p>0?`<path d="${d}" stroke-width="${w}" pathLength="1" stroke-dasharray="${p} 2"/>`:''}).join('');
+const art=(k,s,w=3,x='')=>`<svg class="art ${x}" width="${s}" height="${s}" viewBox="0 0 200 200" aria-hidden="true">${paths(ART[k]||ART.other,w)}${x=='full'?'<path d="M66 116C80 108 90 124 100 116S122 108 134 116" stroke-width="2"/><path d="M80 138L118 138M78 156L120 156" stroke-width="1"/>':''}</svg>`;
+const PAL={Champagne:'#cdac8c',Brass:'#cdb968',Copper:'#cf8c62',Rose:'#d69a9f',Mauve:'#bd94bf',Iris:'#a2a1da',Mist:'#8fb4d3',Lagoon:'#7dbab2',Sage:'#a4bd8f',Pearl:'#d9d4cd'};
+const lookOf=(c,s)=>S.look[c+'/'+s]||S.look[c]||{i:'other',c:'Champagne'};
+const lk=h=>lookOf(h.cat,h.sub),tint=l=>`style="--line:${PAL[l.c]}"`;
+const bdg=(l,z=32,x='')=>`<span class="bdg ${x}" ${tint(l)}>${art(l.i,z,z>50?4:10)}</span>`;
+const hart=(h,z,w,x)=>`<span ${tint(lk(h))}>${art(lk(h).i,z,w,x)}</span>`;
+const IC={check:'M5 12.5L10 17L19 7',x:'M7 7L17 17M17 7L7 17',plus:'M12 5V19M5 12H19',back:'M15 5L8 12L15 19',today:'M12 3A9 9 0 1 0 21 12M12 7V12L16 14',hist:'M4 6H20V20H4ZM4 10H20M8 3V7M16 3V7',cat:'M4 5H10V11H4ZM14 5H20V11H14ZM4 14H10V20H4ZM14 14H20V20H14Z',set:'M4 7H13M17 7H20M15 5V9M4 16H7M11 16H20M9 14V18',cam:'M4 8H8L10 5H14L16 8H20V19H4ZM12 10A3 3 0 1 0 12 16A3 3 0 1 0 12 10',phone:'M6 4H10L11 9L8.5 10.5C9.5 13 11 14.5 13.5 15.5L15 13L20 14V18C13 20 4 12 6 4',msg:'M4 5H20V16H11L7 20V16H4Z',map:'M12 21C7 15 5 12 5 9A7 7 0 0 1 19 9C19 12 17 15 12 21M12 7V11',bank:'M4 9L12 4L20 9ZM6 9V18M12 9V18M18 9V18M4 20H20'};
+const ic=(k,s=22)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}" stroke-width="1.7"/></svg>`;
+/* ---------- sample data. The mock clock is Wed 23 Dec 2026, 16:49 ---------- */
+const TODAY=23,NOW=16*60+49,D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const dow=d=>d%7;            // 1 Dec 2026 is a Tuesday, so Monday = 0
+const H=(id,title,desc,cat,sub,time,days,proof,prompt,notify,every,fail,failAt,state)=>({id,title,desc,cat,sub,date:'2026-12-01',time,days,proof,prompt,notify,remindAt:time,every,fail,failAt,state,start:1});
+const all=[0,1,2,3,4,5,6];
+let S={scr:'today',id:3,day:TODAY,open:'Health',seq:10,sample:'good',ask:false,draft:null,
+ cats:{Health:['Sleep','Nutrition','Water','Exercise'],Mind:['Reading','Meditation']},
+ look:{Health:{i:'Heart',c:'Rose'},'Health/Sleep':{i:'Sleep',c:'Iris'},'Health/Nutrition':{i:'Nutrition',c:'Sage'},'Health/Water':{i:'Water',c:'Mist'},'Health/Exercise':{i:'Exercise',c:'Copper'},Mind:{i:'Idea',c:'Mauve'},'Mind/Reading':{i:'Reading',c:'Brass'},'Mind/Meditation':{i:'Lotus',c:'Lagoon'}},lkAt:['Health','Water'],
+ apps:{Phone:1,Messages:1,Maps:1,Bank:1,Camera:0},
+ habits:[
+ H(1,'Get up without snoozing','Feet on the floor at the first ring.','Health','Sleep','06:45',[0,1,2,3,4],'manual','','alarm',10,true,'07:00','done'),
+ H(2,'Eat a proper breakfast','Protein and fruit, at the table.','Health','Nutrition','08:00',all,'photo','The photo should show a plate or bowl with real food. Reject packaged snacks.','notify',10,true,'10:00','done'),
+ H(6,'Stretch before lunch','Ten minutes, hips and back.','Health','Exercise','11:30',[0,2,4],'manual','','notify',10,true,'12:30','failed'),
+ H(3,'Finish the water bottle','One full litre since lunch.','Health','Water','16:30',all,'photo','I should have drunk my whole water bottle. Check that the photo shows a water bottle and that it is empty.','block',10,true,'17:00',''),
+ H(4,'Evening run','Any pace, at least 20 minutes.','Health','Exercise','18:30',[0,2,5],'photo','The photo should show running shoes outdoors, or a running app with 20 minutes or more.','repeat',10,true,'20:00',''),
+ H(5,'Read 20 pages','Paper book, not the phone.','Mind','Reading','21:30',all,'manual','','notify',10,false,'23:00','')]};
+const hab=()=>S.habits.find(h=>h.id==S.id)||S.habits[0];
+const stat=(h,d)=>{if(d<h.start||!h.days.includes(dow(d))||d>TODAY)return null;if(d==TODAY)return h.state||'open';const x=Math.sin(d*12.9898+h.id*78.233)*43758.5453;return x-Math.floor(x)<.8?'done':'failed'};
+const on=d=>S.habits.map(h=>[h,stat(h,d)]).filter(x=>x[1]).sort((a,b)=>a[0].time<b[0].time?-1:1);
+const mins=t=>{const[a,b]=t.split(':');return a*60+ +b};
+const left=t=>{const m=mins(t)-NOW;return m<=0?'now':m<60?`in ${m} min`:`in ${Math.floor(m/60)} h ${m%60?m%60+' min':''}`.trim()};
+const how=h=>({notify:`Notification at ${h.remindAt}`,alarm:`Alarm at ${h.remindAt}`,repeat:`Alarm at ${h.remindAt}, again every ${h.every} min`,block:`Phone blocks at ${h.remindAt}`})[h.notify];
+const daysTxt=a=>a.length==7?'Every day':a.length==5&&!a.includes(5)&&!a.includes(6)?'Weekdays':[...a].sort().map(i=>D[i]).join(', ')||'No repeat';
+const mark=s=>`<i class="${s}">${s=='done'?ic('check',18):s=='failed'?ic('x',16):''}</i>`;
+/* ---------- screens ---------- */
+const bar='<div class="bar" aria-hidden="true"><span>16:49</span><span>52%</span></div>';
+const head=(t,back='today',x='')=>`<div class="head"><button data-go="${back}" aria-label="Back">${ic('back',26)}</button><h2>${t}</h2>${x}</div>`;
+const clock=(t='16:49')=>`<div class="big">${t}</div><p class="c" style="margin-top:10px">Wednesday, December 23</p>`;
+const act=h=>h.proof=='photo'?`<button class="btn main" data-go="camera">${'Take photo'}</button>`:'<button class="btn main" data-do="done">Mark complete</button>';
+const line=([h,s],d)=>`<div class="row ${s}"><button class="g" style="display:flex;gap:14px;align-items:center" data-open="${h.id}">${bdg(lk(h))}<span><span class="t">${esc(h.title)}</span><span class="sub"><span class="tint" ${tint(lk(h))}>${esc(h.sub||h.cat)}</span>, <time>${h.time}</time>${s=='failed'?', failed':''}</span></span></button>${d==TODAY?`<button class="mark" data-tick="${h.id}" aria-label="${s=='open'?'Complete':'Reopen'} ${esc(h.title)}">${mark(s)}</button>`:`<span class="mark">${mark(s)}</span>`}</div>`;
+const APP={Phone:['phone','#2f9e5b'],Messages:['msg','#7d62b8'],Maps:['map','#0a66c2'],Bank:['bank','#c9781c'],Camera:['cam','#55606b']};
+const appRow=()=>`<div class="apps">${Object.keys(APP).filter(a=>S.apps[a]).slice(0,4).map(a=>`<button data-say="${a} opens, and the block returns when you leave it"><span class="app" style="background:${APP[a][1]}">${ic(APP[a][0],28)}</span>${a}</button>`).join('')}</div>`;
+const V={
+login:()=>[1,`<div class="grow"></div><h2 class="c" style="font-size:44px">Habitlock</h2><div class="grow"></div><div class="stack"><p class="c sub" style="margin-bottom:10px">Sign in to keep your habits and history on every device.</p>
+ <button class="btn main" data-go="today">Continue with Google</button></div>`],
+today:()=>{const L=on(TODAY),done=L.filter(x=>x[1]=='done').length,o=L.filter(x=>x[1]=='open'),n=o[0]&&o[0][0];
+ return[0,`<div class="over"><div style="padding-top:26px">${clock()}<p class="c">${done} of ${L.length} complete</p></div>
+ ${n?`<section class="now" style="border-color:${PAL[lk(n).c]}"><div style="display:flex;gap:14px;align-items:center;margin-bottom:10px">${bdg(lk(n))}<div><p class="tint" ${tint(lk(n))}>${esc(n.sub||n.cat)}</p><p class="sub">${mins(n.time)<=NOW?'Due now':'Next, '+left(n.time)}</p></div></div><h2>${esc(n.title)}</h2><p class="sub">${n.fail?`Fails at ${n.failAt}, ${left(n.failAt)}`:'No fail time'}</p><div class="pair">${act(n).replace('<button','<button data-id="'+n.id+'"')}<button class="btn" data-open="${n.id}">Details</button></div></section>`:'<section class="now"><h2>Nothing left today</h2><p class="sub">Every habit has a result.</p></section>'}
+ <div style="background:var(--bg);margin:0 -22px;padding:0 22px">${L.map(x=>line(x,TODAY)).join('')}</div></div>`]},
+detail:()=>{const h=hab(),s=stat(h,TODAY),past=[];for(let d=TODAY;d>0;d--){const q=stat(h,d);if(q&&q!='open')past.push([d,q])}
+ let k=0;while(past[k]&&past[k][1]=='done')k++;const ok=past.filter(x=>x[1]=='done').length;
+ return[0,`<div class="behind" style="left:auto;right:-34px;top:112px;opacity:.75">${hart(h,186,2)}</div><div class="over">${head('','today','<button data-do="dup" style="padding:0 8px">Duplicate</button><button data-do="edit" style="padding:0 8px">Edit</button>')}
+ <h2 style="font-size:32px;line-height:1.1;max-width:240px">${esc(h.title)}</h2><p style="margin-top:8px"><span class="tint" ${tint(lk(h))}>${esc(h.sub||h.cat)}</span>${h.sub?`<span class="sub"> in ${esc(h.cat)}</span>`:''}</p><p style="margin:14px 0 40px;max-width:220px">${esc(h.desc)}</p>
+ ${s=='open'?`<div class="stack">${act(h)}<button class="btn bad" data-do="fail">Mark failed</button></div>`:s?`<div class="stack"><p>${s=='done'?'Completed today':'Failed today'}</p><button class="btn" data-do="reopen">Reopen</button></div>`:'<p class="sub">Not scheduled today</p>'}
+ <div class="stack" style="margin-top:28px;gap:0">${[['Repeats',daysTxt(h.days)+' at '+h.time],['Proof',h.proof=='photo'?'Photo checked by Gemini':'You mark it'],['Reminder',how(h)],['Fails',h.fail?`If not complete by ${h.failAt}`:'Never on its own']].map(([a,b])=>`<div class="row" style="min-height:54px"><span class="sub" style="width:78px">${a}</span><span class="g">${b}</span></div>`).join('')}</div>
+ <h3>${ok} of ${past.length} complete this month${k>1?`, ${k} in a row`:''}</h3><div class="chips" style="gap:4px">${past.slice(0,14).reverse().map(([d,q])=>`<span class="c sub" style="width:44px"><span class="mark" style="height:32px">${mark(q)}</span>${d}</span>`).join('')||'<p class="sub">Results show here after the first day.</p>'}</div></div>`]},
+edit:()=>{const f=S.draft,o=(k,v,t,s,m='')=>`<div class="opt"><button role="radio" aria-checked="${f[k]===v}" data-set="${k}" data-v="${v}"><span class="dot"></span><span><span style="display:block">${t}</span><span class="sub">${s}</span></span></button>${f[k]===v&&m?`<div class="more">${m}</div>`:''}</div>`,
+ inp=(k,l,t='time')=>`<label for="f-${k}">${l}</label><input id="f-${k}" data-f="${k}" type="${t}" value="${esc(f[k])}">`,at=inp('remindAt','Remind me at');
+ return[0,`${head(f.id?'Edit habit':f.copy?'Duplicate habit':'New habit',f.id||f.copy?'detail':'today')}
+ ${inp('title','Title','text')}<label for="f-desc">Description</label><textarea id="f-desc" data-f="desc" style="min-height:70px">${esc(f.desc)}</textarea>
+ <p class="lab">Category</p><div class="kind">${Object.keys(S.cats).map(c=>`<button data-pc="${esc(c)}" aria-pressed="${c==f.cat}" ${tint(lookOf(c))}>${bdg(lookOf(c),24)}${esc(c)}</button>`).join('')}</div><p class="lab">Subcategory</p><div class="kind">${(S.cats[f.cat]||[]).map(c=>`<button data-ps="${esc(c)}" aria-pressed="${c==f.sub}" ${tint(lookOf(f.cat,c))}>${bdg(lookOf(f.cat,c),24)}${esc(c)}</button>`).join('')||'<p class="sub">None yet. Add some under Categories.</p>'}</div>
+ <h3>When</h3><div class="pair"><div>${inp('date','Starts on','date')}</div><div>${inp('time','Time')}</div></div><p class="lab">Repeats on</p><div class="days">${D.map((d,i)=>`<button data-day="${i}" aria-pressed="${f.days.includes(i)}" aria-label="${d}">${d[0]}</button>`).join('')}</div>
+ <h3>How it gets completed</h3><div role="radiogroup" aria-label="Proof">${o('proof','manual','I mark it myself','One tap')}${o('proof','photo','Photo checked by AI','Gemini compares it with your prompt',`<label for="f-prompt">What should the photo prove?</label><textarea id="f-prompt" data-f="prompt" placeholder="Check that the photo shows an empty water bottle.">${esc(f.prompt)}</textarea><button class="btn" style="margin-top:10px" data-say="Pick any photo and see Gemini's verdict before saving">Test this prompt</button>`)}</div>
+ <h3>How it reminds you</h3><div role="radiogroup" aria-label="Reminder">${o('notify','notify','Notification','A normal notification',at)}${o('notify','alarm','Alarm','Rings until you stop it',at)}${o('notify','repeat','Repeating alarm','Rings again until completed or failed',`<div class="pair"><div>${at}</div><div>${inp('every','Every (minutes)','number')}</div></div>`)}${o('notify','block','Block the phone','Only essential apps open until completed or failed',at+'<button class="btn" style="margin-top:10px" data-go="apps">Choose essential apps</button>')}</div>
+ <h3>When it fails</h3><div role="radiogroup" aria-label="Fail condition">${o('fail',true,'At a set time','Fails if not complete by then',inp('failAt','Fail at'))}${o('fail',false,'Never on its own','You can still mark it failed')}</div>
+ <div class="stack" style="margin-top:26px"><button class="btn main" data-do="save">Save habit</button>${f.id?'<button class="btn text bad" data-do="delete">Delete habit</button>':''}</div>`]},
+history:()=>{const L=on(S.day),tally=f=>{let a=0,b=0;for(let d=1;d<=TODAY;d++)for(const[h,q]of on(d))if(f(h)&&q!='open'){b++;q=='done'&&a++}return[a,b]},
+ meter=(l,n,[a,b],x)=>b?`<div class="meter ${x}" ${tint(l)}>${bdg(l,x?20:26)}<span>${esc(n)}</span><b><i style="width:${a/b*100}%"></i></b><span>${Math.round(a/b*100)}%</span></div>`:'',
+ C=Object.keys(S.cats).map(c=>{const m=meter(lookOf(c),c,tally(h=>h.cat==c),'');return m&&`<div class="group">${m}${S.cats[c].map(q=>meter(lookOf(c,q),q,tally(h=>h.cat==c&&h.sub==q),'in')).join('')}</div>`}).join('');
+ return[0,`<h2 style="font-size:28px;margin:18px 0">December</h2><div class="cal">${D.map(d=>`<span>${d}</span>`).join('')}<span></span>${Array.from({length:31},(_,i)=>{const d=i+1,l=on(d),p=l.length?l.filter(x=>x[1]=='done').length/l.length:0;return`<button data-date="${d}" aria-pressed="${d==S.day}" ${d>TODAY?'disabled':''} aria-label="December ${d}">${d<=TODAY?`<svg class="art" viewBox="0 0 42 42"><circle cx="21" cy="21" r="18" stroke-width="1" opacity=".3"/>${p?`<circle cx="21" cy="21" r="18" stroke-width="2" pathLength="100" stroke-dasharray="${p*100} 100"/>`:''}</svg>`:''}${d}</button>`}).join('')}</div>
+ <h3>${S.day==TODAY?'Today':`${D[dow(S.day)]}, December ${S.day}`}: ${L.filter(x=>x[1]=='done').length} of ${L.length} complete</h3>${L.map(x=>line(x,S.day)).join('')||'<p class="sub">Nothing was scheduled.</p>'}
+ <h3>This month by category</h3>${C||'<p class="sub">Results show here after the first day.</p>'}`]},
+cats:()=>[0,`<h2 style="font-size:28px;margin:18px 0">Categories</h2>${Object.entries(S.cats).map(([c,a])=>{const n=S.habits.filter(h=>h.cat==c).length,o=S.open==c;return`<div style="border-bottom:1px solid var(--hair)"><button class="row" style="border:0" data-cat="${esc(c)}" aria-expanded="${o}">${bdg(lookOf(c))}<span class="g"><span class="t" style="font-size:18px">${esc(c)}</span><span class="sub">${n} habit${n==1?'':'s'}, ${a.length} subcategor${a.length==1?'y':'ies'}</span></span></button>${o?`<div style="padding:0 0 18px 22px">${a.map(s=>`<button class="row" style="border:0;min-height:60px;padding:6px 0" data-look="${esc(s)}">${bdg(lookOf(c,s))}<span class="g">${esc(s)}</span><span class="sub">Change</span></button>`).join('')}<div class="inline"><input id="newsub" aria-label="New subcategory" placeholder="New subcategory"><button class="btn" data-do="addsub">Add</button></div><button class="btn text" style="margin-top:6px" data-look="">Change ${esc(c)} icon and colour</button></div>`:''}</div>`}).join('')}
+ <h3>New category</h3><div class="inline"><input id="newcat" aria-label="New category" placeholder="Such as Home"><button class="btn" data-do="addcat">Add</button></div>`],
+look:()=>{const[c,s]=S.lkAt,l=lookOf(c,s);return[0,`${head(esc(s||c),'cats')}<div ${tint(l)}>${bdg(l,72,'lg')}<p class="c sub">${s?'Subcategory of '+esc(c):'Category'}</p><h3>Colour</h3><div class="pal">${Object.keys(PAL).map(k=>`<button data-col="${k}" aria-pressed="${k==l.c}" style="--line:${PAL[k]}"><i></i>${k}</button>`).join('')}</div><h3>Icon</h3><div class="icons">${Object.keys(ART).map(k=>`<button data-icon="${k}" aria-pressed="${k==l.i}" aria-label="${k=='other'?'Leaf':k}">${art(k,40,8)}</button>`).join('')}</div></div><div class="stack" style="margin-top:28px"><button class="btn main" data-go="cats">Done</button><button class="btn text bad" data-do="rmlook">Remove ${s?'subcategory':'category'}</button></div>`]},
+settings:()=>[0,`<h2 style="font-size:28px;margin:18px 0">Settings</h2><h3 style="margin-top:0">Gemini</h3><label for="gk" style="margin-top:0">API key</label><input id="gk" type="password" autocomplete="off" placeholder="Paste your key"><p class="sub" style="margin-top:8px">Used for photo checks. The key stays encrypted on this phone.</p><label for="gm">Model</label><select id="gm"><option>Newest free Flash model</option><option>Newest free Flash-Lite model</option></select><button class="btn" style="margin-top:10px" data-say="Key works">Test key</button>
+ <h3>Blocking</h3><button class="row" data-go="apps"><span class="g">Essential apps<span class="sub" style="display:block">${Object.keys(S.apps).filter(a=>S.apps[a]).join(', ')||'None'}</span></span></button><button class="row" data-do="test"><span class="g">Test mode<span class="sub" style="display:block">Shows the block screen now. You can close it at any time, and nothing is saved.</span></span><span class="tint">Start</span></button>
+ <h3>Permissions</h3>${[['Notifications','Allowed'],['Exact alarms','Allowed'],['Display over other apps','Allowed'],['Usage access','Needed for blocking'],['Camera','Asked at the first photo']].map(([a,b])=>`<button class="row" style="min-height:54px" data-say="Opens the Android setting"><span class="g">${a}</span><span class="sub">${b}</span></button>`).join('')}
+ <h3>Account</h3><button class="btn" data-go="login">Sign out</button>`],
+apps:()=>[0,`${head('Essential apps',S.draft?'edit':'settings')}<p class="sub">These still open while the phone is blocked. Emergency calls always work.</p>${Object.keys(APP).map(a=>`<button class="row" role="checkbox" aria-checked="${!!S.apps[a]}" data-app="${a}"><span class="app" style="margin:0;background:${APP[a][1]}">${ic(APP[a][0],28)}</span><span class="g">${a}</span><span class="mark">${mark(S.apps[a]?'done':'')}</span></button>`).join('')}`],
+notif:()=>{const h=hab();return[1,`<div class="over"><div class="note"><div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">${bdg(lk(h))}<div><p class="sub">Habitlock, <span class="tint" ${tint(lk(h))}>${esc(h.sub||h.cat)}</span></p><p style="font-weight:500">${esc(h.title)}</p></div></div><p class="sub">${h.fail?`Complete it by ${h.failAt} or it fails.`:esc(h.desc)}</p><div class="pair" style="margin-top:14px"><button class="btn" data-go="${h.proof=='photo'?'camera':'detail'}">${h.proof=='photo'?'Take photo':'Open'}</button><button class="btn" data-do="fail">Mark failed</button></div></div><div style="padding-top:36px">${clock()}</div></div><div class="grow"></div><div class="over">${appRow()}</div>`]},
+alarm:()=>{const h=hab();return[1,`<div class="behind" style="top:170px;display:grid;place-items:center">${hart(h,'min(330px,38vh)',1.4)}</div><div class="over" style="padding-top:44px">${clock(h.time)}</div><div class="grow"></div><div class="over stack"><p class="c tint" ${tint(lk(h))}>${esc(h.sub||h.cat)}</p><h2 class="c" style="font-size:28px;line-height:1.15">${esc(h.title)}</h2><p class="c sub" style="margin-bottom:12px">${h.notify=='repeat'?`Rings every ${h.every} min until completed or failed`:'Alarm'}</p>${act(h)}<button class="btn" data-go="today" data-toast="${h.notify=='repeat'?`Quiet for ${h.every} minutes`:'Alarm stopped'}">${h.notify=='repeat'?`Silence for ${h.every} min`:'Stop alarm'}</button><button class="btn text bad" data-do="fail">Mark failed</button></div>`]},
+block:()=>{const h=hab();return[1,`<div class="behind" style="top:${S.test?232:168}px;display:grid;place-items:center">${hart(h,'min(300px,34vh)',1.4)}</div>${S.test?'<div class="over" style="display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:26px;padding:2px 4px 2px 18px;margin-top:6px"><span>Test mode</span><button class="btn" style="width:auto;min-height:44px" data-do="endtest">Close</button></div>':''}<div class="over" style="padding-top:${S.test?16:30}px">${clock()}</div><div class="grow"></div><div class="over stack"><p class="c tint" ${tint(lk(h))}>${esc(h.sub||h.cat)}</p><h2 class="c" style="font-size:28px;line-height:1.15">${esc(h.title)}</h2><p class="c sub">Your phone is blocked until this is done${h.fail?`,<br>or until it fails at ${h.failAt}`:''}.</p>${S.ask?'<p class="c">Mark it failed and unlock?</p><div class="pair"><button class="btn bad" data-do="fail">Mark failed</button><button class="btn" data-do="ask">Keep going</button></div>':act(h)+(S.test?'':'<button class="btn text" data-do="ask">I can\'t do this today</button>')}<div style="height:4px"></div>${appRow()}</div>`]},
+camera:()=>{const h=hab(),w=lk(h).i=='Water';return[1,`${head(esc(h.title),S.test?'block':'detail')}<p class="sub">${esc(h.prompt||'No prompt yet')}</p><div class="finder">${hart(h,250,2.5,w&&S.sample=='bad'?'full':'')}</div><div class="pair pick"><button data-sample="good" aria-pressed="${S.sample=='good'}">${w?'Sample: empty bottle':'Sample: passes'}</button><button data-sample="bad" aria-pressed="${S.sample=='bad'}">${w?'Sample: still half full':'Sample: rejected'}</button></div><button class="shut" data-go="checking" aria-label="Take photo"></button>`]},
+checking:()=>[1,`<div class="grow"></div><div style="display:grid;place-items:center">${hart(hab(),240,2,'draw')}</div><p class="c" style="font-size:22px;margin-top:20px">Checking your photo</p><div class="grow"></div>`],
+verdict:()=>{const h=hab(),g=S.sample=='good',w=lk(h).i=='Water';return[1,`<div class="grow"></div><div style="display:grid;place-items:center">${hart(h,220,2,w&&!g?'full':'')}</div><h2 class="c" style="font-size:32px;margin:20px 0 8px">${g?'Completed':'Not yet'}</h2><p class="c sub" style="max-width:270px;margin:auto">${w?(g?'The bottle in the photo is empty.':'The bottle is still about half full.'):(g?'The photo matches your prompt.':'The photo does not show what your prompt asks for.')}</p>${S.test?'<p class="c sub">Test mode: nothing was saved.</p>':''}<div class="grow"></div><div class="stack">${g?(S.test?'<button class="btn main" data-do="endtest">Finish test</button>':'<button class="btn main" data-go="today">Back to today</button>'):`<button class="btn main" data-go="camera">Take another photo</button><button class="btn" data-go="${S.test||h.notify=='block'?'block':'today'}">Not now</button>`}</div>`]}
+};
+const JUMP=[['login','Sign in'],['today','Today'],['detail','Habit',3],['edit','Habit editor',3],['notif','Notification',5],['alarm','Repeating alarm',4],['block','Phone block',3],['camera','Photo check',3],['history','History'],['cats','Categories'],['look','Icon and colour'],['settings','Settings']];
+const TABS=[['today','Today','today'],['history','History','hist'],0,['cats','Categories','cat'],['settings','Settings','set']];
+/* ---------- behaviour ---------- */
+let tm,ct,undo=null;
+function draw(top){
+ const[full,html]=V[S.scr](),old=$('app').firstElementChild,y=old&&!top?old.scrollTop:0;
+ $('app').innerHTML=`<div class="view${full?' full':''}">${bar}${html}</div>`+(TABS.some(t=>t&&t[0]==S.scr)?`<nav class="tabs" aria-label="App">${TABS.map(t=>t?`<button data-go="${t[0]}" aria-current="${t[0]==S.scr}">${ic(t[2])}${t[1]}</button>`:`<button class="add" data-do="new" aria-label="New habit">${ic('plus',26)}</button>`).join('')}</nav>`:'');
+ $('app').style.height='100%';$('app').firstElementChild.scrollTop=y;
+ const cur={checking:'camera',verdict:'camera',apps:'settings',look:'cats'}[S.scr]||S.scr;
+ $('jump').innerHTML=JUMP.map(([k,l],i)=>`<button data-jump="${i}" aria-current="${k==cur}">${l}</button>`).join('');
+}
+function say(t,u){undo=u||null;clearTimeout(tm);const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>${u?'<button data-do="undo">Undo</button>':''}`;e.hidden=false;tm=setTimeout(()=>e.hidden=true,4500)}
+function go(s){clearTimeout(ct);S.scr=s;S.ask=false;if(!['block','camera','checking','verdict'].includes(s))S.test=false;if(!['edit','apps'].includes(s))S.draft=null;$('toast').hidden=true;
+ if(s=='checking')ct=setTimeout(()=>{if(S.sample=='good'&&!S.test)hab().state='done';go('verdict')},1700);
+ if(s=='edit'&&!S.draft)S.draft=JSON.parse(JSON.stringify(hab()));draw(true)}
+function setState(h,v){const o=h.state;h.state=v;const back=()=>{h.state=o;draw()};if(!['today','detail'].includes(S.scr))go('today');else draw();say(v=='done'?'Marked complete':v?'Marked failed':'Reopened',back)}
+const DO={
+ dup:()=>{const h=hab();S.draft={...structuredClone(h),id:0,copy:true,title:h.title+' (copy)',date:'2026-12-23',start:TODAY,state:''};go('edit')},
+ test:()=>{const h=S.habits.find(h=>h.notify=='block')||S.habits[0];if(!h)return say('Add a habit first');S.id=h.id;S.test=true;go('block')},
+ endtest:()=>{go('settings');say('Test closed. Nothing was saved.')},
+ done:()=>S.test?DO.endtest():setState(hab(),'done'),fail:()=>setState(hab(),'failed'),reopen:()=>setState(hab(),''),
+ ask:()=>{S.ask=!S.ask;draw()},undo:()=>{const u=undo;$('toast').hidden=true;u&&u()},edit:()=>go('edit'),
+ new:()=>{const c=Object.keys(S.cats)[0]||'';S.draft={id:0,title:'',desc:'',cat:c,sub:(S.cats[c]||[])[0]||'',date:'2026-12-23',time:'19:00',days:[...all],proof:'manual',prompt:'',notify:'notify',remindAt:'19:00',every:10,fail:true,failAt:'22:00',state:'',start:TODAY};S.scr='edit';draw(true)},
+ save:()=>{const f=S.draft,cp=f.copy;if(!f.title.trim())return say('Give the habit a title');if(!f.days.length)return say('Pick at least one day');if(f.proof=='photo'&&!f.prompt.trim())return say('Write what the photo should prove');if(f.fail&&f.failAt<=f.time)return say('The fail time must be after the habit time');
+  if(f.id)S.habits=S.habits.map(h=>h.id==f.id?f:h);else{f.id=S.seq++;f.start=f.date>'2026-12-23'?99:TODAY;S.habits.push(f)}delete f.copy;S.id=f.id;go('detail');say(cp?'Copy saved':'Habit saved')},
+ delete:()=>{const o=S.habits;S.habits=o.filter(h=>h.id!=S.draft.id);go('today');say('Habit deleted',()=>{S.habits=o;draw()})},
+ addcat:()=>{const v=$('newcat').value.trim();if(!v)return;if(!Object.hasOwn(S.cats,v)){S.cats[v]=[];S.look[v]={i:'other',c:'Champagne'};S.open=v;S.lkAt=[v,''];return go('look')}S.open=v;draw()},
+ addsub:()=>{const v=$('newsub').value.trim(),a=S.cats[S.open];if(v&&!a.includes(v)){a.push(v);S.look[S.open+'/'+v]={...lookOf(S.open)};S.lkAt=[S.open,v];go('look')}},
+ rmlook:()=>{const[c,s]=S.lkAt;if(S.habits.some(h=>h.cat==c&&(!s||h.sub==s)))return say(`${s||c} still has habits. Move them first.`);const o=structuredClone(S.cats);if(s)S.cats[c]=S.cats[c].filter(x=>x!=s);else delete S.cats[c];go('cats');say(`${s||c} removed`,()=>{S.cats=o;draw()})}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.id)S.id=+d.id;
+ if(d.jump){const[k,,id]=JUMP[d.jump];S.draft=null;S.test=false;if(id){S.id=S.habits.some(h=>h.id==id)?id:S.habits[0]?.id;if(!S.habits.length)return say('Add a habit first');if(['notif','alarm','block','camera'].includes(k))hab().state=''}go(k)}
+ else if(d.go){go(d.go);d.toast&&say(d.toast)}
+ else if(d.open){S.id=+d.open;go('detail')}
+ else if(d.tick){S.id=+d.tick;const h=hab();h.state?setState(h,''):h.proof=='photo'?go('camera'):setState(h,'done')}
+ else if(d.do)DO[d.do]();
+ else if(d.say)say(d.say);
+ else if(d.set){S.draft[d.set]=d.v=='true'?true:d.v=='false'?false:d.v;draw()}
+ else if(d.day){const a=S.draft.days,i=+d.day;S.draft.days=a.includes(i)?a.filter(x=>x!=i):[...a,i];draw()}
+ else if(d.date){S.day=+d.date;draw()}
+ else if(d.cat){S.open=S.open==d.cat?'':d.cat;draw()}
+ else if(d.look!=null){S.lkAt=[S.open,d.look];go('look')}
+ else if(d.col||d.icon){const[c,q]=S.lkAt,k=q?c+'/'+q:c,l=lookOf(c,q);S.look[k]={i:d.icon||l.i,c:d.col||l.c};draw()}
+ else if(d.pc){S.draft.cat=d.pc;S.draft.sub=S.cats[d.pc][0]||'';draw()}
+ else if(d.ps){S.draft.sub=d.ps;draw()}
+ else if(d.app){S.apps[d.app]=S.apps[d.app]?0:1;draw()}
+ else if(d.sample){S.sample=d.sample;draw()}
+});
+document.addEventListener('input',e=>{const k=e.target.dataset.f;if(!k||!S.draft)return;const f=S.draft,o=f[k];f[k]=k=='every'?Math.max(1,+e.target.value||1):e.target.value;
+ if(k=='time'&&f.remindAt==o)f.remindAt=f.time,$('f-remindAt')&&($('f-remindAt').value=f.time);});
+const hot=window.claude?.hot;hot?.snapshot(()=>({S}));
+const start=d=>{if(d?.S)S={...S,...d.S};if(S.scr=='checking')S.scr='camera';draw(true)};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

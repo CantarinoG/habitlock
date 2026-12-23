@@ -32,7 +32,15 @@ import com.habitlock.app.data.Snapshot
 import com.habitlock.core.model.*
 import com.habitlock.core.schedule.*
 import java.time.LocalDate
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalContext
+import com.habitlock.app.photo.Photos
+import com.habitlock.app.photo.reasonText
+import com.habitlock.core.ai.Verdict
+import kotlinx.coroutines.launch
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -99,6 +107,7 @@ fun EditScreen(vm: MainViewModel, data: Snapshot) {
                 d.prompt, { v -> set { copy(prompt = v.take(2000)) } }, label = "What should the photo prove?", minLines = 4,
                 placeholder = "Check that the photo shows an empty water bottle.", keyboard = sentences,
             )
+            PromptTester(vm, d)
         }
 
         Section("How it reminds you")
@@ -157,6 +166,37 @@ private fun Choice(title: String, text: String, chosen: Boolean, onClick: () -> 
     }
     if (chosen && more != null) Column(Modifier.padding(start = 34.dp, bottom = 18.dp), content = more)
     Hairline()
+}
+
+/** Runs the unsaved prompt against any photo from the gallery. */
+@Composable
+private fun PromptTester(vm: MainViewModel, draft: Draft) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings by vm.settings.collectAsState()
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<Verdict?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        result = null
+        scope.launch {
+            val jpeg = Photos.read(context, uri)
+            if (jpeg == null) vm.say("Could not open this photo") else result = vm.tryPrompt(vm.draft ?: draft, jpeg)
+            busy = false
+        }
+    }
+    if (!settings.hasApiKey) Muted("Photo checks need a Gemini key. Add yours in Settings.", Modifier.padding(top = 10.dp))
+    Btn(if (busy) "Checking" else "Test this prompt", Modifier.fillMaxWidth().padding(top = 10.dp), enabled = !busy) {
+        if (draft.prompt.isBlank()) vm.say("Write what the photo should prove")
+        else picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+    when (val r = result) {
+        is Verdict.Accepted -> Text("Passes: ${r.note}", Modifier.padding(top = 10.dp))
+        is Verdict.Rejected -> Text("Rejected: ${r.note}", Modifier.padding(top = 10.dp), color = Colors.Fail)
+        is Verdict.Unavailable -> Muted(reasonText(r.reason), Modifier.padding(top = 10.dp))
+        null -> Unit
+    }
 }
 
 /** Material's dialogs, reached from a field that shows the current value. */

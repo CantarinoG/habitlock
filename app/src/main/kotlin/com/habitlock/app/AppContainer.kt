@@ -10,9 +10,12 @@ import com.habitlock.app.data.AppDatabase
 import com.habitlock.app.data.HabitRepository
 import com.habitlock.app.data.HttpUrlConnectionTransport
 import com.habitlock.app.data.SettingsRepository
+import com.habitlock.core.ai.GeminiClient
+import com.habitlock.core.ai.PhotoJudge
 import com.habitlock.core.schedule.Schedule
 import com.habitlock.core.sync.SupabaseAuth
 import com.habitlock.core.sync.SupabaseRemote
+import com.habitlock.app.photo.PhotoChecks
 import com.habitlock.app.reminders.Notifications
 import com.habitlock.app.reminders.ReminderEngine
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +45,9 @@ class AppContainer(private val context: Context) {
     val schedule get() = Schedule()
 
     val reminders = ReminderEngine(context, habits) { schedule }
+
+    val gemini = GeminiClient(http, BuildConfig.GEMINI_URL)
+    val photos = PhotoChecks(context, habits, PhotoJudge(gemini) { settings.geminiConfig() }, { schedule })
 
     fun start() {
         Notifications.createChannels(context)

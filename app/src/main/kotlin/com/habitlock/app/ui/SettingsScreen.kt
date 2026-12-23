@@ -41,7 +41,13 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.pm.PackageManager
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.core.content.ContextCompat
+import com.habitlock.core.ai.GeminiModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.habitlock.app.account.Account
 import com.habitlock.app.block.BlockService
@@ -55,6 +61,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(vm: MainViewModel) {
     Page {
         Title("Settings", modifier = Modifier.padding(vertical = 18.dp))
+        GeminiSection(vm)
         BlockingSection(vm)
         PermissionsSection(vm)
         AccountSection(vm)
@@ -173,6 +180,8 @@ private fun PermissionsSection(vm: MainViewModel) {
             add(Permission("Usage access", ForegroundAppDetector(context).hasAccess(), "Needed to notice when you leave an essential app") {
                 context.open(ForegroundAppDetector.settingsIntent())
             })
+            val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            add(Permission("Camera", camera, "Needed for photo checks") { runtime.launch(Manifest.permission.CAMERA) })
             add(Permission("Unrestricted battery", SystemSettings.isIgnoringBatteryOptimizations(context), "Keeps reminders on time") {
                 context.open(SystemSettings.batteryOptimizationIntent(context))
             })
@@ -194,5 +203,38 @@ private fun PermissionsSection(vm: MainViewModel) {
         }
         step("autostart", "Autostart", "Xiaomi phones stop apps without it") { SystemSettings.autostartIntent(context) }
         step("popups", "Pop-ups in background", "Turn on \"Display pop-up windows while running in the background\"") { SystemSettings.miuiPermissionEditorIntent(context) }
+    }
+}
+
+@Composable
+private fun GeminiSection(vm: MainViewModel) {
+    val settings by vm.settings.collectAsState()
+    val scope = rememberCoroutineScope()
+    var key by remember { mutableStateOf("") }
+    var models by remember { mutableStateOf<List<GeminiModel>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+
+    Section("Gemini")
+    Field(
+        key, { key = it }, placeholder = if (settings.hasApiKey) "Key saved. Paste another to replace it" else "Paste your API key",
+        visual = PasswordVisualTransformation(), keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
+    )
+    Muted("Used for photo checks. Photos go to Google's Gemini with your key. Get a free key at aistudio.google.com. It stays encrypted on this phone.", Modifier.padding(vertical = 8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Btn(if (busy) "Checking" else if (key.isBlank()) "Test key" else "Save and test", Modifier.weight(1f), enabled = !busy && (key.isNotBlank() || settings.hasApiKey)) {
+            busy = true
+            scope.launch {
+                if (key.isNotBlank()) { vm.settingsRepo.setApiKey(key); key = "" }
+                models = vm.checkKey()
+                busy = false
+            }
+        }
+        if (settings.hasApiKey) Btn("Remove key", Modifier.weight(1f), Tone.Quiet, danger = true) {
+            scope.launch { vm.settingsRepo.setApiKey(""); models = emptyList() }
+        }
+    }
+    if (settings.hasApiKey) Muted("Model: ${settings.geminiModel}" + if (models.isEmpty()) "" else ". Tap another to change it.", Modifier.padding(top = 12.dp, bottom = 4.dp))
+    for (m in models) SettingRow(m.displayName, m.id, if (m.id == settings.geminiModel) "In use" else null, Colors.Champagne) {
+        scope.launch { vm.settingsRepo.setModel(m.id) }
     }
 }

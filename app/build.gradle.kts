@@ -17,7 +17,12 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         // Both values are public by design: row level security protects the data.
-        buildConfigField("String", "SUPABASE_URL", "\"https://qbznwaknuomjqrqrfmep.supabase.co\"")
+        val supabaseUrl = providers.gradleProperty("supabaseUrl").getOrElse("https://qbznwaknuomjqrqrfmep.supabase.co")
+        val geminiUrl = providers.gradleProperty("geminiUrl").getOrElse("https://generativelanguage.googleapis.com/v1beta")
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "GEMINI_URL", "\"$geminiUrl\"")
+        // Plain http only ever happens when a build is pointed at a local test server.
+        manifestPlaceholders["cleartext"] = supabaseUrl.startsWith("http://").toString()
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable__x0GZ1VaiMRs7R1o1aA3ng_hPJahaur\"")
     }
 
@@ -69,6 +74,10 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.05.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
+
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
 

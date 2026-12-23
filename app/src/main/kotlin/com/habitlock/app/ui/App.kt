@@ -1,5 +1,7 @@
 package com.habitlock.app.ui
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,10 +52,13 @@ fun App(vm: MainViewModel) {
     val data by vm.data.collectAsState()
     Box(Modifier.fillMaxSize().background(Colors.Black)) {
         val snapshot = data
-        when {
-            account == Account.State.Loading || snapshot == null -> Unit
-            account == Account.State.SignedOut -> SignInScreen(vm)
-            else -> SignedIn(vm, snapshot)
+        val signedIn = if (account == Account.State.Loading || snapshot == null) null else account != Account.State.SignedOut
+        AnimatedContent(signedIn, transitionSpec = { Motion.swap() }, label = "account") { shown ->
+            when (shown) {
+                null -> Unit
+                false -> SignInScreen(vm)
+                true -> snapshot?.let { SignedIn(vm, it) }
+            }
         }
     }
 }
@@ -63,18 +68,25 @@ private fun SignedIn(vm: MainViewModel, data: Snapshot) {
     val route = vm.stack.last()
     val problem by vm.syncProblem.collectAsState()
     BackHandler(vm.stack.size > 1) { vm.back() }
-    key(route) {
-        when (route) {
+    AnimatedContent(
+        vm.stack, Modifier.fillMaxSize(), contentKey = { it.last() }, label = "screen",
+        transitionSpec = {
+            val from = TABS.indexOfFirst { it.route == initialState.last() }
+            val to = TABS.indexOfFirst { it.route == targetState.last() }
+            Motion.drift(forward = if (from >= 0 && to >= 0) to > from else targetState.size >= initialState.size)
+        },
+    ) { stack ->
+        Box(Modifier.fillMaxSize().ignoreTouches(transition.targetState != EnterExitState.Visible)) { when (val shown = stack.last()) {
             Route.Today -> TodayScreen(vm, data, signInNeeded = problem == SupabaseException.Kind.SignedOut)
             Route.History -> HistoryScreen(vm, data)
             Route.Categories -> CategoriesScreen(vm, data)
             Route.Settings -> SettingsScreen(vm)
-            is Route.Detail -> DetailScreen(vm, data, route.habitId)
+            is Route.Detail -> DetailScreen(vm, data, shown.habitId)
             Route.Edit -> EditScreen(vm, data)
-            is Route.Look -> LookScreen(vm, data, route.categoryId)
+            is Route.Look -> LookScreen(vm, data, shown.categoryId)
             Route.Apps -> AppsScreen(vm)
             Route.SignIn -> SignInScreen(vm, onBack = vm::back)
-        }
+        } }
     }
     Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.BottomCenter) {
         val tabs = TABS.any { it.route == route }
@@ -82,14 +94,27 @@ private fun SignedIn(vm: MainViewModel, data: Snapshot) {
         val fade = if (tabs) Modifier.background(Brush.verticalGradient(0f to Color.Transparent, .45f to Colors.Black)) else Modifier
         Column(fade.navigationBarsPadding()) {
             ToastBar(vm)
-            if (tabs) TabBar(route, vm)
+            AnimatedVisibility(
+                tabs, enter = fadeIn(Motion.normal()) + slideInVertically(Motion.normal()) { it / 2 },
+                exit = fadeOut(tween(Motion.QUICK)) + slideOutVertically(Motion.normal()) { it / 2 },
+            ) { TabBar(route, vm) }
         }
     }
 }
 
 @Composable
 private fun ToastBar(vm: MainViewModel) {
-    val toast = vm.toast ?: return
+    // The last message stays readable while it fades away.
+    var last by remember { mutableStateOf(vm.toast) }
+    LaunchedEffect(vm.toast) { vm.toast?.let { last = it } }
+    AnimatedVisibility(
+        vm.toast != null, enter = fadeIn(Motion.normal()) + slideInVertically(Motion.normal()) { it / 2 },
+        exit = fadeOut(tween(Motion.QUICK)) + slideOutVertically(Motion.normal()) { it / 2 },
+    ) { (vm.toast ?: last)?.let { ToastCard(it, vm::undo) } }
+}
+
+@Composable
+private fun ToastCard(toast: Toast, onUndo: () -> Unit) {
     Row(
         Modifier.padding(horizontal = 18.dp, vertical = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFF5EFE9))
             .heightIn(min = 52.dp).padding(start = 18.dp, end = 6.dp),
@@ -97,7 +122,7 @@ private fun ToastBar(vm: MainViewModel) {
     ) {
         Text(toast.text, Modifier.weight(1f).padding(vertical = 10.dp), color = Colors.OnChampagne, fontSize = 15.sp)
         if (toast.undo != null) {
-            Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = vm::undo).padding(14.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onUndo).padding(14.dp)) {
                 Text("Undo", color = Colors.OnChampagne, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
             }
         }
@@ -124,8 +149,8 @@ private fun TabBar(route: Route, vm: MainViewModel) {
                     .semantics { selected = current },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Glyph(tab.glyph, if (current) Colors.Champagne else Colors.Mute)
-                Text(tab.label, color = if (current) Colors.Ink else Colors.Mute, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+                Glyph(tab.glyph, fading(if (current) Colors.Champagne else Colors.Mute))
+                Text(tab.label, color = fading(if (current) Colors.Ink else Colors.Mute), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
             }
         }
     }

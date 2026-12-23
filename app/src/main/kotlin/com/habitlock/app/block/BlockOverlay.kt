@@ -96,6 +96,8 @@ class BlockOverlay(
         root.setViewTreeSavedStateRegistryOwner(owner)
         root.setViewTreeViewModelStoreOwner(owner)
         root.addView(ComposeView(context).apply { setContent { HabitlockTheme(content) } })
+        // The system fades the window in and out, so removing it stays immediate for us.
+        params.windowAnimations = android.R.style.Animation_Toast
         windows.addView(root, params)
         return Attached(root, owner, full)
     }
@@ -140,7 +142,7 @@ class BlockOverlay(
             }
             BigClock(minutes, today, Modifier.padding(top = 10.dp))
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Drawing(ui.kind?.icon ?: "Leaf", tint(ui.kind?.color), minOf(maxWidth, maxHeight, 290.dp), stroke = 2.dp)
+                TracedDrawing(ui.kind?.icon ?: "Leaf", tint(ui.kind?.color), minOf(maxWidth, maxHeight, 290.dp), stroke = 2.dp)
             }
             Text(ui.kind?.name.orEmpty(), color = tint(ui.kind?.color))
             Title(o.habit.title, 28.sp, align = TextAlign.Center)

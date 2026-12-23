@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +60,10 @@ private val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditScreen(vm: MainViewModel, data: Snapshot) {
-    val d = vm.draft ?: return
+    // Still drawn while it slides away after saving.
+    val kept = remember { arrayOfNulls<Draft>(1) }
+    vm.draft?.let { kept[0] = it }
+    val d = kept[0] ?: return
     fun set(change: Draft.() -> Draft) { vm.draft = vm.draft?.change() }
 
     Page {
@@ -74,11 +79,13 @@ fun EditScreen(vm: MainViewModel, data: Snapshot) {
         }
         if (data.roots.isEmpty()) Muted("None yet. Add one under Categories first.")
         FieldLabel("Subcategory")
-        val children = d.categoryId?.let(data::children).orEmpty()
+        AnimatedContent(d.categoryId, transitionSpec = { Motion.swap() }, label = "subcategories") { categoryId ->
+        val children = categoryId?.let(data::children).orEmpty()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             children.forEach { c -> KindChip(c, c.id == d.subcategoryId) { set { copy(subcategoryId = c.id) } } }
         }
         if (children.isEmpty()) Muted("None yet. Add some under Categories.")
+        }
 
         Section("When")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -91,12 +98,12 @@ fun EditScreen(vm: MainViewModel, data: Snapshot) {
             DAY_NAMES.forEachIndexed { i, name ->
                 val on = d.days and (1 shl i) != 0
                 Box(
-                    Modifier.weight(1f).height(46.dp).clip(CircleShape).background(if (on) Colors.Champagne.copy(alpha = .17f) else Color.Transparent)
-                        .border(1.dp, if (on) Colors.Champagne else Colors.Hair, CircleShape)
+                    Modifier.weight(1f).height(46.dp).clip(CircleShape).background(fading(Colors.Champagne.copy(alpha = if (on) .17f else 0f)))
+                        .border(1.dp, fading(if (on) Colors.Champagne else Colors.Hair), CircleShape)
                         .clickable(role = Role.Checkbox) { set { copy(days = days xor (1 shl i)) } }
                         .semantics { contentDescription = name; selected = on },
                     contentAlignment = Alignment.Center,
-                ) { Text(name.take(1), color = if (on) Colors.Ink else Colors.Mute) }
+                ) { Text(name.take(1), color = fading(if (on) Colors.Ink else Colors.Mute)) }
             }
         }
 
@@ -144,13 +151,13 @@ private fun KindChip(kind: Category, chosen: Boolean, onClick: () -> Unit) {
     val color = tint(kind.color)
     Row(
         Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(18.dp))
-            .background(if (chosen) color.copy(alpha = .12f).compositeOver(Colors.Black) else Color.Transparent)
-            .border(1.dp, if (chosen) color else Colors.Hair, RoundedCornerShape(18.dp))
+            .background(fading(if (chosen) color.copy(alpha = .12f).compositeOver(Colors.Black) else Colors.Black))
+            .border(1.dp, fading(if (chosen) color else Colors.Hair), RoundedCornerShape(18.dp))
             .clickable(role = Role.RadioButton, onClick = onClick).semantics { selected = chosen }.padding(start = 6.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Badge(kind, 36.dp)
-        Text(kind.name, color = if (chosen) Colors.Ink else Colors.Mute)
+        Text(kind.name, color = fading(if (chosen) Colors.Ink else Colors.Mute))
     }
 }
 
@@ -161,10 +168,11 @@ private fun Choice(title: String, text: String, chosen: Boolean, onClick: () -> 
             .semantics { selected = chosen }.padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(20.dp).border(if (chosen) 6.dp else 1.5.dp, if (chosen) Colors.Champagne else Colors.Mute, CircleShape))
+        val ring by animateDpAsState(if (chosen) 6.dp else 1.5.dp, Motion.normal(), label = "ring")
+        Box(Modifier.size(20.dp).border(ring, fading(if (chosen) Colors.Champagne else Colors.Mute), CircleShape))
         Column { Text(title); Muted(text) }
     }
-    if (chosen && more != null) Column(Modifier.padding(start = 34.dp, bottom = 18.dp), content = more)
+    if (more != null) Expanding(chosen, Modifier.padding(start = 34.dp, bottom = 18.dp), more)
     Hairline()
 }
 

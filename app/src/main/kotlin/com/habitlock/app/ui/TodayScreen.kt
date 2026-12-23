@@ -1,5 +1,7 @@
 package com.habitlock.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,10 +50,10 @@ fun HabitRow(o: Occurrence, data: Snapshot, onOpen: () -> Unit, onTick: (() -> U
                 Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Open", onClick = onOpen).padding(vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
-                Badge(data.kindOf(o.habit), modifier = Modifier.alpha(if (failed) .55f else 1f))
+                Badge(data.kindOf(o.habit), modifier = Modifier.alpha(animateFloatAsState(if (failed) .55f else 1f, label = "faded").value))
                 Column {
                     Text(
-                        o.habit.title, color = if (failed) Colors.Mute else Colors.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        o.habit.title, color = fading(if (failed) Colors.Mute else Colors.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis,
                         textDecoration = if (failed) TextDecoration.LineThrough else null,
                     )
                     val suffix = when (o.status) { Status.Failed -> ", failed"; Status.Waiting -> ", waiting for check"; else -> "" }
@@ -85,14 +87,20 @@ fun TodayScreen(vm: MainViewModel, data: Snapshot, signInNeeded: Boolean) {
             Btn("Sign in again to keep syncing", Modifier.fillMaxWidth().padding(top = 20.dp)) { vm.push(Route.SignIn) }
         }
         Spacer(Modifier.height(18.dp))
-        when {
-            data.habits.isEmpty() -> EmptyCard("No habits yet", "Add the first one and choose how firmly it should remind you.") {
+        val card = when {
+            data.habits.isEmpty() -> "none"
+            list.isEmpty() -> "free"
+            next == null -> "done"
+            else -> next.habit.id
+        }
+        AnimatedContent(card to next, contentKey = { it.first }, transitionSpec = { Motion.swap() }, label = "next") { (shown, up) -> when (shown) {
+            "none" -> EmptyCard("No habits yet", "Add the first one and choose how firmly it should remind you.") {
                 Btn("New habit", Modifier.fillMaxWidth(), Tone.Main, onClick = vm::newHabit)
             }
-            list.isEmpty() -> EmptyCard("Nothing scheduled today", "Enjoy the day off.")
-            next == null -> EmptyCard("Nothing left today", "Every habit has a result.")
-            else -> NextCard(vm, data, next, minutes)
-        }
+            "free" -> EmptyCard("Nothing scheduled today", "Enjoy the day off.")
+            "done" -> EmptyCard("Nothing left today", "Every habit has a result.")
+            else -> up?.let { NextCard(vm, data, it, minutes) }
+        } }
         Spacer(Modifier.height(8.dp))
         for (o in list) {
             HabitRow(o, data, { vm.push(Route.Detail(o.habit.id)) }) {

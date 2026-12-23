@@ -54,7 +54,7 @@ class AlarmActivity : ComponentActivity() {
         ) {
             BigClock(minutes, today, Modifier.padding(top = 30.dp))
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Drawing(kind?.icon ?: "Leaf", tint(kind?.color), minOf(maxWidth, maxHeight, 300.dp), stroke = 2.dp)
+                TracedDrawing(kind?.icon ?: "Leaf", tint(kind?.color), minOf(maxWidth, maxHeight, 300.dp), stroke = 2.dp)
             }
             Text(kind?.name.orEmpty(), color = tint(kind?.color))
             Title(o.habit.title, 28.sp, align = TextAlign.Center)

@@ -143,7 +143,8 @@ fun rememberNow(): Pair<Int, LocalDate> {
     fun read() = LocalTime.now().let { it.hour * 60 + it.minute } to LocalDate.now()
     val now by produceState(read()) {
         while (true) {
-            delay(60_000L - System.currentTimeMillis() % 60_000L + 50)
+            // Delays stand still while the phone sleeps, so a long one would leave an old time on screen.
+            delay(1_000)
             value = read()
         }
     }

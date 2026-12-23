@@ -81,7 +81,10 @@ fun TodayScreen(vm: MainViewModel, data: Snapshot, signInNeeded: Boolean) {
     val done = list.count { it.status == Status.Done }
     val next = list.firstOrNull { it.status == Status.Open }
     Page {
-        Title("Today", modifier = Modifier.padding(top = 18.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Title("Today", modifier = Modifier.weight(1f))
+            if (data.habits.isNotEmpty()) TextAction("All habits") { vm.push(Route.Habits) }
+        }
         if (list.isNotEmpty()) Muted("$done of ${list.size} complete", Modifier.padding(top = 4.dp))
         if (signInNeeded) {
             Btn("Sign in again to keep syncing", Modifier.fillMaxWidth().padding(top = 20.dp)) { vm.push(Route.SignIn) }

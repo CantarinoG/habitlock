@@ -17,7 +17,9 @@ if [[ "${1:-}" == "--stop" ]]; then
 fi
 
 TASKS=("${@:-assembleDebug}")
-docker build -q -t "$IMAGE" -f docker/Dockerfile docker >/dev/null
+# Tagged by the Dockerfile's contents, so the image is only rebuilt when that changes.
+IMAGE="$IMAGE:$(sha256sum docker/Dockerfile | cut -c1-12)"
+docker image inspect "$IMAGE" >/dev/null 2>&1 || docker build -t "$IMAGE" -f docker/Dockerfile docker
 
 MOUNTS=(
   -v "$PWD":/project

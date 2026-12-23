@@ -58,15 +58,15 @@ class Schedule(private val zone: ZoneId = ZoneId.systemDefault()) {
     fun due(habits: List<Habit>, entries: Map<String, Entry>, fired: Fired, now: Long): List<Occurrence> =
         occurrences(habits, entries, dateOf(now)).filter { o ->
             val h = o.habit
-            if (h.reminder == Reminder.Block || !canRemind(o, now)) return@filter false
+            if (h.reminders == setOf(Reminder.Block) || !canRemind(o, now)) return@filter false
             val last = fired[Entry.idFor(h.id, o.date)]
-            last == null || (h.reminder == Reminder.Repeat && now >= last + h.everyMinutes.coerceAtLeast(1) * MINUTE)
+            last == null || (Reminder.Repeat in h.reminders && now >= last + h.everyMinutes.coerceAtLeast(1) * MINUTE)
         }
 
     /** Habits that should be blocking the phone right now, the earliest first. */
     fun blocking(habits: List<Habit>, entries: Map<String, Entry>, now: Long): List<Occurrence> =
         occurrences(habits, entries, dateOf(now))
-            .filter { it.habit.reminder == Reminder.Block && canRemind(it, now) }
+            .filter { Reminder.Block in it.habit.reminders && canRemind(it, now) }
             .sortedBy { it.habit.remindAt }
 
     private fun canRemind(o: Occurrence, now: Long): Boolean {
@@ -82,7 +82,7 @@ class Schedule(private val zone: ZoneId = ZoneId.systemDefault()) {
         val first = maxOf(today, LocalDate.parse(habit.startDate), dateOf(habit.activeFrom))
         for (offset in 0L..14L) {
             val o = occurrences(listOf(habit), entries, first.plusDays(offset)).firstOrNull()?.takeIf { it.status == Status.Open } ?: continue
-            val insists = habit.reminder == Reminder.Repeat || habit.reminder == Reminder.Block
+            val insists = Reminder.Repeat in habit.reminders || Reminder.Block in habit.reminders
             if (o.date == today && insists && canRemind(o, now)) return now
             millis(o.date, habit.remindAt).takeIf { it > now && it > habit.activeFrom }?.let { return it }
         }
@@ -101,7 +101,7 @@ class Schedule(private val zone: ZoneId = ZoneId.systemDefault()) {
                 if (remind > h.activeFrom) times += remind
                 h.failAt?.let { times += millis(o.date, it) }
                 val last = fired[Entry.idFor(h.id, o.date)]
-                if (h.reminder == Reminder.Repeat && last != null && !failTimePassed(h, o.date, now)) {
+                if (Reminder.Repeat in h.reminders && last != null && !failTimePassed(h, o.date, now)) {
                     val next = last + h.everyMinutes.coerceAtLeast(1) * MINUTE
                     if (dateOf(next) == o.date) times += next
                 }

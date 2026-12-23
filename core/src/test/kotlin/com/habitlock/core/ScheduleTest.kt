@@ -15,7 +15,7 @@ class ScheduleTest {
     private fun habit(
         reminder: Reminder = Reminder.Notify, remind: Int = 16 * 60 + 30, fail: Int? = 17 * 60,
         days: Int = Habit.ALL_DAYS, start: String = "2026-12-01", activeFrom: Long = at(8, 0, LocalDate.parse("2026-12-20")), id: String = "h",
-    ) = Habit(id, "Water", categoryId = "c", startDate = start, time = remind, days = days, reminder = reminder,
+    ) = Habit(id, "Water", categoryId = "c", startDate = start, time = remind, days = days, reminders = setOf(reminder),
         remindAt = remind, failAt = fail, activeFrom = activeFrom, updatedAt = 1)
 
     private fun map(vararg e: Entry) = e.associateBy { it.id }
@@ -131,5 +131,26 @@ class ScheduleTest {
             assertEquals(at(16, 40), s.nextReminder(habit(r), emptyMap(), at(16, 40)))
             assertEquals(at(16, 30, wed.plusDays(1)), s.nextReminder(habit(r), emptyMap(), at(17, 5)), "failed by now")
         }
+    }
+
+    @Test fun `alarm and block work together`() {
+        val h = habit().copy(reminders = setOf(Reminder.Repeat, Reminder.Block))
+        val key = Entry.idFor("h", wed)
+        assertEquals(1, s.due(listOf(h), emptyMap(), emptyMap(), at(16, 30)).size)
+        assertEquals(1, s.blocking(listOf(h), emptyMap(), at(16, 30)).size)
+        assertEquals(1, s.due(listOf(h), emptyMap(), mapOf(key to at(16, 30)), at(16, 40)).size, "keeps ringing during the block")
+        assertEquals(at(16, 40), s.nextWake(listOf(h), emptyMap(), mapOf(key to at(16, 30)), at(16, 31)))
+        val done = map(Entry.of("h", wed, Status.Done, 1))
+        assertTrue(s.due(listOf(h), done, emptyMap(), at(16, 40)).isEmpty() && s.blocking(listOf(h), done, at(16, 40)).isEmpty())
+        assertTrue(s.due(listOf(habit(Reminder.Block)), emptyMap(), emptyMap(), at(16, 40)).isEmpty(), "a block alone makes no sound")
+    }
+
+    @Test fun `reminders read single values, old names and unknown kinds`() {
+        val both = setOf(Reminder.Alarm, Reminder.Block)
+        assertEquals("alarm,block", Reminders.write(setOf(Reminder.Block, Reminder.Alarm)))
+        assertEquals(both, Reminders.read("alarm,block"))
+        assertEquals(setOf(Reminder.Repeat), Reminders.read("Repeat"))
+        assertEquals(both, Reminders.read("alarm,hologram,block"))
+        assertEquals(setOf(Reminder.Notify), Reminders.read(""))
     }
 }

@@ -47,7 +47,7 @@ class AlarmActivity : ComponentActivity() {
         val kind = data?.kindOf(o.habit)
         val (minutes, today) = rememberNow()
         val scope = rememberCoroutineScope()
-        val repeats = o.habit.reminder == Reminder.Repeat
+        val repeats = Reminder.Repeat in o.habit.reminders
         Column(
             Modifier.fillMaxSize().background(Colors.Black).systemBarsPadding().padding(horizontal = 22.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),

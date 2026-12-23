@@ -63,7 +63,7 @@ data class Draft(
     val days: Int = Habit.ALL_DAYS,
     val proof: Proof = Proof.Manual,
     val prompt: String = "",
-    val reminder: Reminder = Reminder.Notify,
+    val reminders: Set<Reminder> = setOf(Reminder.Notify),
     val remindAt: Int = 19 * 60,
     val every: String = "10",
     val fails: Boolean = true,
@@ -75,16 +75,27 @@ data class Draft(
         categoryId == null -> "Pick a category"
         days == 0 -> "Pick at least one day"
         proof == Proof.Photo && prompt.isBlank() -> "Write what the photo should prove"
-        reminder == Reminder.Repeat && (every.toIntOrNull() ?: 0) !in 1..720 -> "Repeat every 1 to 720 minutes"
+        reminders.isEmpty() -> "Pick at least one reminder"
+        Reminder.Repeat in reminders && (every.toIntOrNull() ?: 0) !in 1..720 -> "Repeat every 1 to 720 minutes"
         fails && failAt <= time -> "The fail time must be after the habit time"
         fails && failAt <= remindAt -> "The fail time must be after the reminder"
         else -> null
     }
 
+    /** The two kinds of alarm replace each other. */
+    fun toggle(kind: Reminder): Draft = copy(
+        reminders = when (kind) {
+            in reminders -> reminders - kind
+            Reminder.Alarm -> reminders - Reminder.Repeat + kind
+            Reminder.Repeat -> reminders - Reminder.Alarm + kind
+            else -> reminders + kind
+        },
+    )
+
     fun toHabit() = Habit(
         id = id ?: UUID.randomUUID().toString(), title = title.trim(), description = description.trim(),
         categoryId = categoryId!!, subcategoryId = subcategoryId, startDate = startDate.toString(), time = time, days = days,
-        proof = proof, prompt = prompt.trim(), reminder = reminder, remindAt = remindAt,
+        proof = proof, prompt = prompt.trim(), reminders = reminders, remindAt = remindAt,
         everyMinutes = every.toIntOrNull()?.coerceIn(1, 720) ?: 10, failAt = failAt.takeIf { fails }, activeFrom = 0, updatedAt = 0,
     )
 
@@ -93,7 +104,7 @@ data class Draft(
             id = h.id.takeIf { !copy }, copied = copy, title = if (copy) "${h.title} (copy)" else h.title, description = h.description,
             categoryId = h.categoryId, subcategoryId = h.subcategoryId,
             startDate = if (copy) LocalDate.now() else LocalDate.parse(h.startDate), time = h.time, days = h.days, proof = h.proof,
-            prompt = h.prompt, reminder = h.reminder, remindAt = h.remindAt, every = h.everyMinutes.toString(),
+            prompt = h.prompt, reminders = h.reminders, remindAt = h.remindAt, every = h.everyMinutes.toString(),
             fails = h.failAt != null, failAt = h.failAt ?: END_OF_DAY,
         )
     }

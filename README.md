@@ -37,7 +37,7 @@ their keys differ, so uninstall one before installing the other.
 
 Accounts and sync use [Supabase](https://supabase.com). For your own project:
 
-1. Run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) in the SQL Editor.
+1. Run the files in [`supabase/migrations`](supabase/migrations) in the SQL Editor, in order.
 2. Under Authentication, Sign In / Providers, Email, turn off **Confirm email**.
 3. Put the project URL and *publishable* key in `app/build.gradle.kts`. The publishable key is
    meant to be public; row level security keeps each account's data apart. Never use the secret key here.

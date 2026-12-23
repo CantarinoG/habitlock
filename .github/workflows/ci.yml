@@ -9,10 +9,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Cache Robolectric Android jars
+        id: jars
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/../.m2-ci
-          key: m2-robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          key: m2-robolectric-15-robolectric-12650502-i7
+      # Robolectric fetches this while the tests run and gives up on the first dropped connection.
+      - name: Fetch Robolectric Android jars
+        if: steps.jars.outputs.cache-hit != 'true'
+        run: |
+          v=15-robolectric-12650502-i7
+          p=org/robolectric/android-all-instrumented/$v
+          f=android-all-instrumented-$v
+          d="$GITHUB_WORKSPACE/../.m2-ci/repository/$p"
+          mkdir -p "$d"
+          for e in pom pom.sha512 jar jar.sha512; do
+            curl -fsSL --retry 5 --retry-all-errors -o "$d/$f.$e" "https://repo1.maven.org/maven2/$p/$f.$e"
+          done
+          echo "$(cat "$d/$f.jar.sha512")  $d/$f.jar" | sha512sum -c -
       - name: Test and build (Docker)
         env:
           HABITLOCK_M2: ${{ github.workspace }}/../.m2-ci

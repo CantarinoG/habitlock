@@ -31,3 +31,44 @@ jobs:
         env:
           HABITLOCK_M2: ${{ github.workspace }}/../.m2-ci
         run: mkdir -p "$HABITLOCK_M2" && ./build.sh test assembleDebug
+
+  # Every change to the app that reaches main becomes a GitHub release with a signed APK.
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: See if the app changed since the last release
+        id: changes
+        run: |
+          last=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [ -n "$last" ] && git diff --quiet "$last" HEAD -- app core docker .github build.sh '*.gradle.kts' gradle.properties; then
+            echo "Nothing new since $last"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build the signed APK
+        if: steps.changes.outputs.release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HABITLOCK_KEYSTORE_BASE64 }}
+          HABITLOCK_KEYSTORE_PASSWORD: ${{ secrets.HABITLOCK_KEYSTORE_PASSWORD }}
+        run: |
+          base64 -d <<< "$KEYSTORE_BASE64" > release.jks
+          ./build.sh assembleRelease -PbuildNumber=$GITHUB_RUN_NUMBER
+          rm release.jks
+          # Fails here if signing was skipped, since the file would be named app-release-unsigned.apk.
+          mv app/build/outputs/apk/release/app-release.apk habitlock.apk
+      - name: Publish the release
+        if: steps.changes.outputs.release
+        run: |
+          gh release create "v0.1.$GITHUB_RUN_NUMBER" habitlock.apk --target "$GITHUB_SHA" \
+            --title "Habitlock 0.1.$GITHUB_RUN_NUMBER" --generate-notes

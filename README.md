@@ -23,6 +23,16 @@ Only Docker is needed.
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+## Releases
+
+Every change to the app that reaches `main` is tested, signed and published on the
+[releases page](https://github.com/CantarinoG/habitlock/releases) as `habitlock.apk`. Install a newer
+one over the old one to update.
+
+Releases are signed with the key in the `HABITLOCK_KEYSTORE_BASE64` and `HABITLOCK_KEYSTORE_PASSWORD`
+repository secrets. Android refuses to update between a release and a local debug build, because
+their keys differ, so uninstall one before installing the other.
+
 ## Backend
 
 Accounts and sync use [Supabase](https://supabase.com). For your own project:

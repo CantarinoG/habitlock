@@ -4,4 +4,51 @@ A habit tracker for Android that can insist: reminders range from a notification
 blocking the phone until the habit is done, and a photo can be checked by Gemini
 (your own API key) before a habit counts as complete.
 
+- Categories and subcategories, each with its own icon and colour, and history for both
+- Four kinds of reminder: notification, alarm, repeating alarm, or a phone block that only
+  lets essential apps through
+- A fail time, after which an unfinished habit counts as failed
+- Works offline and syncs when there is a connection. Only signing in needs one.
+
 The clickable design prototype is in [`mockup/index.html`](mockup/index.html).
+
+## Build
+
+Only Docker is needed.
+
+```bash
+./build.sh                                      # app/build/outputs/apk/debug/app-debug.apk
+./build.sh :core:test :app:testDebugUnitTest    # unit tests
+./build.sh --stop                               # remove the warm build container
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Backend
+
+Accounts and sync use [Supabase](https://supabase.com). For your own project:
+
+1. Run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) in the SQL Editor.
+2. Under Authentication, Sign In / Providers, Email, turn off **Confirm email**.
+3. Put the project URL and *publishable* key in `app/build.gradle.kts`. The publishable key is
+   meant to be public; row level security keeps each account's data apart. Never use the secret key here.
+
+`-PsupabaseUrl=` and `-PgeminiUrl=` point a build at other servers, for testing.
+
+## On the phone
+
+Settings lists every permission the app needs and whether it is allowed. Xiaomi phones need a few
+extra steps, such as Autostart, which are listed there too.
+
+Photo checks need a Gemini API key from [AI Studio](https://aistudio.google.com). The key is
+encrypted on the phone. The key and photos are never synced; photos go only to Gemini.
+
+The block steps aside for phone calls and the camera. If it ever gets stuck, remove the app from a
+computer with `adb uninstall com.habitlock.app`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `core` | Plain Kotlin: schedule, stats, sync rules, Supabase and Gemini clients |
+| `app` | Android: screens, storage, reminders, block, camera |
+| `supabase` | Database tables and rules |

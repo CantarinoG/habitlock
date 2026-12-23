@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.habitlock.app.account.Account
 import com.habitlock.app.container
 import com.habitlock.app.data.AppSettings
+import com.habitlock.app.data.HabitSort
 import com.habitlock.app.data.Snapshot
 import com.habitlock.app.photo.CaptureActivity
 import com.habitlock.app.photo.ReviewWorker
@@ -129,6 +130,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var toast by mutableStateOf<Toast?>(null)
         private set
     var openCategory by mutableStateOf<String?>(null)
+    /** The category the list of all habits is narrowed to, if any. */
+    var habitsOf by mutableStateOf<String?>(null)
     var historyDay by mutableStateOf<LocalDate>(LocalDate.now())
 
     fun tab(route: Route) { stack = if (route == Route.Today) listOf(route) else listOf(Route.Today, route) }
@@ -279,6 +282,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun syncNow() = viewModelScope.launch { say(syncMessage(container.account.sync())) }
 
     suspend fun trySync() = container.account.sync()
+
+    fun setHabitSort(sort: HabitSort) = viewModelScope.launch { settingsRepo.setHabitSort(sort) }
+    fun setGroupHabits(on: Boolean) = viewModelScope.launch { settingsRepo.setGroupHabits(on) }
 
     fun setTestMode(on: Boolean) = viewModelScope.launch {
         settingsRepo.setTestMode(on)

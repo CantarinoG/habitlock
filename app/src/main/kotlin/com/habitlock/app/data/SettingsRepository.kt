@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
+enum class HabitSort { Time, Next, Name }
+
 data class AppSettings(
     val hasApiKey: Boolean = false,
     val geminiModel: String = DEFAULT_MODEL,
@@ -31,6 +33,9 @@ data class AppSettings(
     val testMode: Boolean = false,
     /** Entry ids of the blocks closed in test mode. */
     val closedBlocks: Set<String> = emptySet(),
+    /** How the list of all habits is laid out. */
+    val habitSort: HabitSort = HabitSort.Time,
+    val groupHabits: Boolean = false,
 ) {
     fun isClosed(o: Occurrence) = testMode && Entry.idFor(o.habit.id, o.date) in closedBlocks
 
@@ -45,7 +50,10 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
     private val prefs = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
     val settings: Flow<AppSettings> = prefs.map { p ->
-        AppSettings(p[API_KEY] != null, p[MODEL] ?: AppSettings.DEFAULT_MODEL, p[ALLOWED], p[LAST_SYNC], p[STEPS].orEmpty(), p[TEST_MODE] == true, p[CLOSED].orEmpty())
+        AppSettings(
+            p[API_KEY] != null, p[MODEL] ?: AppSettings.DEFAULT_MODEL, p[ALLOWED], p[LAST_SYNC], p[STEPS].orEmpty(), p[TEST_MODE] == true, p[CLOSED].orEmpty(),
+            HabitSort.entries.firstOrNull { it.name == p[SORT] } ?: HabitSort.Time, p[GROUP] == true,
+        )
     }
 
     /** Null when signed out. */
@@ -67,6 +75,9 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
     suspend fun setAllowedApps(packages: Set<String>) = store.edit { it[ALLOWED] = packages }
     suspend fun setLastSync(at: Long?) = store.edit { if (at == null) it.remove(LAST_SYNC) else it[LAST_SYNC] = at }
     suspend fun confirmStep(step: String) = store.edit { it[STEPS] = it[STEPS].orEmpty() + step }
+
+    suspend fun setHabitSort(sort: HabitSort) = store.edit { it[SORT] = sort.name }
+    suspend fun setGroupHabits(on: Boolean) = store.edit { it[GROUP] = on }
 
     /** Either way it starts clean, so leaving test mode brings back a block that is still due. */
     suspend fun setTestMode(on: Boolean) = store.edit { it[TEST_MODE] = on; it.remove(CLOSED) }
@@ -94,6 +105,8 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
         val SESSION = stringPreferencesKey("session_enc")
         val CURSOR = stringPreferencesKey("sync_cursor")
         val LAST_SYNC = longPreferencesKey("last_sync")
+        val SORT = stringPreferencesKey("habit_sort")
+        val GROUP = booleanPreferencesKey("group_habits")
         val TEST_MODE = booleanPreferencesKey("test_mode")
         val CLOSED = stringSetPreferencesKey("closed_blocks")
         val STEPS = stringSetPreferencesKey("confirmed_steps")

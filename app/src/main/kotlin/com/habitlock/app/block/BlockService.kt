@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.habitlock.app.container
+import com.habitlock.app.data.AppSettings
 import com.habitlock.app.data.Snapshot
 import com.habitlock.app.photo.CaptureActivity
 import com.habitlock.app.reminders.AlarmService
@@ -38,6 +39,7 @@ import java.time.LocalDate
 class BlockService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val snapshot = MutableStateFlow<Snapshot?>(null)
+    private val settings = MutableStateFlow<AppSettings?>(null)
     private val detector by lazy { ForegroundAppDetector(this) }
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private lateinit var overlay: BlockOverlay
@@ -57,15 +59,20 @@ class BlockService : Service() {
             this,
             onComplete = ::complete,
             onFail = { o -> scope.launch { container.habits.setStatus(o.habit.id, o.date, Status.Failed) } },
-            onCloseTest = { testing.value = null },
+            onClose = { o ->
+                AlarmService.silence(this)
+                scope.launch { container.settings.closeBlock(o) }
+            },
             onOpenApp = ::open,
             onReturn = { pass = null },
             onSilence = { AlarmService.silence(this) },
         )
         foreground("Complete your habit to unlock it.")
         scope.launch { container.habits.data.collect { snapshot.value = it } }
+        scope.launch { container.settings.settings.collect { settings.value = it } }
         scope.launch {
             snapshot.first { it != null }
+            settings.first { it != null }
             while (tick()) delay(500)
             stopSelf()
         }
@@ -83,9 +90,8 @@ class BlockService : Service() {
     private fun tick(): Boolean {
         val data = snapshot.value ?: return true
         val now = System.currentTimeMillis()
-        val real = container.schedule.blocking(data.habits, data.entries, now).firstOrNull()
-        if (real != null) testing.value = null
-        val current = real ?: testing.value
+        val set = settings.value ?: return true
+        val current = container.schedule.blocking(data.habits, data.entries, now).firstOrNull { !set.isClosed(it) }
         if (current == null && BlockState.capturing.value) {
             // The photo is being judged, and a rejection needs the block again right away.
             overlay.hide()
@@ -101,7 +107,7 @@ class BlockService : Service() {
             pass?.let(::stillAllowed) == true -> overlay.showPill()
             else -> {
                 pass = null
-                overlay.showFull(BlockOverlay.Ui(current, data.kindOf(current.habit), test = real == null, ringing = AlarmService.ringing.value.isNotEmpty()))
+                overlay.showFull(BlockOverlay.Ui(current, data.kindOf(current.habit), test = set.testMode, ringing = AlarmService.ringing.value.isNotEmpty()))
             }
         }
         return true
@@ -129,15 +135,13 @@ class BlockService : Service() {
             o.habit.proof == Proof.Photo -> {
                 // Give the camera a moment to open. If it never does, the block comes back.
                 standAsideUntil = SystemClock.elapsedRealtime() + CAMERA_OPEN_MS
-                CaptureActivity.open(this, o.habit.id, o.date, test = testing.value != null)
+                CaptureActivity.open(this, o.habit.id, o.date)
             }
-            testing.value != null -> testing.value = null
             else -> scope.launch { container.habits.setStatus(o.habit.id, o.date, Status.Done) }
         }
     }
 
     override fun onDestroy() {
-        testing.value = null
         scope.cancel()
         overlay.hide()
         super.onDestroy()
@@ -152,9 +156,6 @@ class BlockService : Service() {
         private val CALL_MODES = setOf(AudioManager.MODE_RINGTONE, AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
         private val SYSTEM_PACKAGES = setOf("com.android.systemui", "com.android.incallui", "com.android.server.telecom")
 
-        /** The habit being shown in test mode, which can be closed and saves nothing. */
-        val testing = MutableStateFlow<Occurrence?>(null)
-
         /** False if Android would not let the block start yet. Without the overlay permission there is nothing to start. */
         fun start(context: Context): Boolean {
             if (!Settings.canDrawOverlays(context)) return true
@@ -165,11 +166,6 @@ class BlockService : Service() {
                 Log.w("Habitlock", "Could not start the block", e)
                 false
             }
-        }
-
-        fun test(context: Context, occurrence: Occurrence) {
-            testing.value = occurrence
-            start(context)
         }
 
         suspend fun essentialApps(context: Context): Set<String> =

@@ -59,7 +59,7 @@ class CaptureActivity : ComponentActivity() {
     }
 
     private var step by mutableStateOf<Step>(Step.Camera)
-    private var target by mutableStateOf<Triple<String, LocalDate, Boolean>?>(null)
+    private var target by mutableStateOf<Pair<String, LocalDate>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,7 +76,7 @@ class CaptureActivity : ComponentActivity() {
 
     private fun read(intent: Intent) {
         val habit = intent.getStringExtra("habit") ?: return finish()
-        target = Triple(habit, LocalDate.parse(intent.getStringExtra("date")), intent.getBooleanExtra("test", false))
+        target = habit to LocalDate.parse(intent.getStringExtra("date"))
         step = Step.Camera
     }
 
@@ -93,28 +93,28 @@ class CaptureActivity : ComponentActivity() {
     @Composable
     private fun Content() {
         val data by container.habits.data.collectAsState(null)
-        val (habitId, date, test) = target ?: return
+        val (habitId, date) = target ?: return
         val snapshot = data ?: return Box(Modifier.fillMaxSize().background(Colors.Black))
         val habit = snapshot.habit(habitId) ?: return LaunchedEffect(Unit) { finish() }
         val kind = snapshot.kindOf(habit)
         Column(Modifier.fillMaxSize().background(Colors.Black).systemBarsPadding().padding(start = 22.dp, end = 22.dp, bottom = 20.dp)) {
             when (val s = step) {
-                Step.Camera -> Camera(habit) { bitmapToJpeg -> check(habit, date, test, bitmapToJpeg) }
+                Step.Camera -> Camera(habit) { bitmapToJpeg -> check(habit, date, bitmapToJpeg) }
                 Step.Checking -> Centered {
                     BusyDrawing(kind?.icon ?: "Leaf", tint(kind?.color), 240.dp)
                     Text("Checking your photo", Modifier.padding(top = 20.dp), fontSize = 22.sp)
                 }
-                is Step.Result -> Result(s.verdict, kind, test)
+                is Step.Result -> Result(s.verdict, kind)
             }
         }
     }
 
-    private fun check(habit: Habit, date: LocalDate, test: Boolean, image: ImageProxy) {
+    private fun check(habit: Habit, date: LocalDate, image: ImageProxy) {
         step = Step.Checking
         // Runs in the app's scope: leaving the screen must not lose the result.
         val verdict = container.scope.async {
             val jpeg = image.use { Photos.prepare(it.toBitmap(), it.imageInfo.rotationDegrees) }
-            if (test) container.photos.judge(habit.title, habit.prompt, jpeg) else container.photos.submit(habit, date, jpeg)
+            container.photos.submit(habit, date, jpeg)
         }
         lifecycleScope.launch { step = Step.Result(verdict.await()) }
     }
@@ -177,33 +177,29 @@ class CaptureActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun ColumnScope.Result(verdict: Verdict?, kind: Category?, test: Boolean) {
-        val passed = verdict is Verdict.Accepted
+    private fun ColumnScope.Result(verdict: Verdict?, kind: Category?) {
         val (title, note) = when (verdict) {
             is Verdict.Accepted -> "Completed" to verdict.note
             is Verdict.Rejected -> "Not yet" to verdict.note
-            is Verdict.Unavailable -> if (test) "No verdict" to reasonText(verdict.reason)
-            else "Saved for later" to "${reasonText(verdict.reason)} Your photo is kept and counts from when you took it."
+            is Verdict.Unavailable -> "Saved for later" to "${reasonText(verdict.reason)} Your photo is kept and counts from when you took it."
             null -> "Too late" to "This habit had already failed when you took the photo."
         }
         Centered {
             TracedDrawing(kind?.icon ?: "Leaf", tint(kind?.color), 220.dp, stroke = 2.dp)
             Title(title, 32.sp, Modifier.padding(top = 20.dp, bottom = 8.dp))
             Muted(note, Modifier.widthIn(max = 300.dp), TextAlign.Center)
-            if (test) Muted("Test mode: nothing was saved.", Modifier.padding(top = 8.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (verdict is Verdict.Rejected) Btn("Take another photo", Modifier.fillMaxWidth(), Tone.Main) { step = Step.Camera }
             Btn(if (verdict is Verdict.Rejected) "Not now" else "Done", Modifier.fillMaxWidth(), if (verdict is Verdict.Rejected) Tone.Plain else Tone.Main) {
-                if (test && passed) BlockService.testing.value = null
                 finish()
             }
         }
     }
 
     companion object {
-        fun open(context: Context, habitId: String, date: LocalDate, test: Boolean = false) = context.startActivity(
-            Intent(context, CaptureActivity::class.java).putExtra("habit", habitId).putExtra("date", date.toString()).putExtra("test", test)
+        fun open(context: Context, habitId: String, date: LocalDate) = context.startActivity(
+            Intent(context, CaptureActivity::class.java).putExtra("habit", habitId).putExtra("date", date.toString())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }

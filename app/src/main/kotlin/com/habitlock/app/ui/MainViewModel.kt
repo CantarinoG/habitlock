@@ -265,6 +265,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun trySync() = container.account.sync()
 
+    fun setTestMode(on: Boolean) = viewModelScope.launch {
+        settingsRepo.setTestMode(on)
+        container.reminders.refresh()
+    }
+
     fun photosWaiting() = container.photos.anyWaiting()
     fun signOut() = viewModelScope.launch { container.photos.clear(); container.account.signOut(); stack = listOf(Route.Today) }
 }

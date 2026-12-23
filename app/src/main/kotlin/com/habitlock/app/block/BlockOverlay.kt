@@ -46,11 +46,12 @@ class BlockOverlay(
     private val context: Context,
     private val onComplete: (Occurrence) -> Unit,
     private val onFail: (Occurrence) -> Unit,
-    private val onCloseTest: () -> Unit,
+    private val onClose: (Occurrence) -> Unit,
     private val onOpenApp: (String) -> Unit,
     private val onReturn: () -> Unit,
     private val onSilence: () -> Unit,
 ) {
+    /** [test] adds a way to close the block without a result. */
     data class Ui(val occurrence: Occurrence, val kind: Category?, val test: Boolean, val ringing: Boolean)
 
     private class Attached(val view: View, val owner: OverlayLifecycleOwner, val full: Boolean)
@@ -137,7 +138,7 @@ class BlockOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Test mode", Modifier.weight(1f))
-                    Btn("Close", onClick = onCloseTest)
+                    Btn("Close") { onClose(o) }
                 }
             }
             BigClock(minutes, today, Modifier.padding(top = 10.dp))
@@ -157,7 +158,7 @@ class BlockOverlay(
                 }
             } else {
                 Btn(completeLabel(o.habit), Modifier.fillMaxWidth(), Tone.Main) { onComplete(o) }
-                if (!ui.test) Btn("I can't do this today", Modifier.fillMaxWidth(), Tone.Quiet) { asking = true }
+                Btn("I can't do this today", Modifier.fillMaxWidth(), Tone.Quiet) { asking = true }
             }
             Essentials()
         }

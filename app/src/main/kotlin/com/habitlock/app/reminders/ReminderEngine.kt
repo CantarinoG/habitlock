@@ -7,10 +7,12 @@ import android.content.Intent
 import android.util.Log
 import com.habitlock.app.block.BlockService
 import com.habitlock.app.data.HabitRepository
+import com.habitlock.app.data.SettingsRepository
 import com.habitlock.core.model.Entry
 import com.habitlock.core.model.Reminder
 import com.habitlock.core.model.Status
 import com.habitlock.core.schedule.Schedule
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -19,7 +21,7 @@ import kotlinx.coroutines.sync.withLock
  * lifts the block, and sets a single alarm for the next moment anything changes. It holds no
  * state of its own, so calling [refresh] at any time, any number of times, is safe.
  */
-class ReminderEngine(private val context: Context, private val habits: HabitRepository, private val schedule: () -> Schedule) {
+class ReminderEngine(private val context: Context, private val habits: HabitRepository, private val settings: SettingsRepository, private val schedule: () -> Schedule) {
     private val lock = Mutex()
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
@@ -48,7 +50,8 @@ class ReminderEngine(private val context: Context, private val habits: HabitRepo
             if (data.entry(h.id, today)?.status?.let { it != Status.Open } == true) Notifications.cancel(context, h.id)
         }
         AlarmService.stopIfResolved(context, data, today)
-        if (s.blocking(data.habits, data.entries, now).isNotEmpty() && !BlockService.start(context)) retry = true
+        val blocks = settings.settings.first().let { set -> s.blocking(data.habits, data.entries, now).filterNot(set::isClosed) }
+        if (blocks.isNotEmpty() && !BlockService.start(context)) retry = true
 
         val next = if (retry) now + RETRY_MS else s.nextWake(data.habits, data.entries, habits.fired(), now)
         setWake(next)

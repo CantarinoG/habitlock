@@ -44,7 +44,7 @@ class AppContainer(private val context: Context) {
     /** Read fresh each time, so travelling to another time zone just works. */
     val schedule get() = Schedule()
 
-    val reminders = ReminderEngine(context, habits) { schedule }
+    val reminders = ReminderEngine(context, habits, settings) { schedule }
 
     val gemini = GeminiClient(http, BuildConfig.GEMINI_URL)
     val photos = PhotoChecks(context, habits, PhotoJudge(gemini) { settings.geminiConfig() }, { schedule })

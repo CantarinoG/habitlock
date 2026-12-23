@@ -20,7 +20,7 @@ class DraftTest {
         assertNotNull(ok.copy(failAt = ok.time).problem())
         assertNotNull(ok.copy(remindAt = 23 * 60, failAt = 22 * 60).problem())
         assertNull(ok.copy(remindAt = 23 * 60, fails = false).problem())
-        assertNotNull(ok.copy(reminder = Reminder.Repeat, every = "0").problem())
+        assertNotNull(ok.copy(reminders = setOf(Reminder.Repeat), every = "0").problem())
     }
 
     @Test fun `a copy is a new habit starting today`() {
@@ -43,5 +43,12 @@ class DraftTest {
         assertEquals(23 * 60 + 59, Draft().failAt)
         val never = Habit("h", "Water", categoryId = "c", startDate = "2026-12-01", time = 60, failAt = null, activeFrom = 0, updatedAt = 0)
         assertEquals(23 * 60 + 59, Draft.of(never, copy = false).failAt)
+    }
+
+    @Test fun `reminders combine, but only one kind of alarm at a time`() {
+        val d = ok.toggle(Reminder.Alarm).toggle(Reminder.Block)
+        assertEquals(setOf(Reminder.Notify, Reminder.Alarm, Reminder.Block), d.reminders)
+        assertEquals(setOf(Reminder.Notify, Reminder.Repeat, Reminder.Block), d.toggle(Reminder.Repeat).reminders)
+        assertNotNull(ok.toggle(Reminder.Notify).problem())
     }
 }

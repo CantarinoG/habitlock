@@ -33,15 +33,17 @@ class ReminderEngine(private val context: Context, private val habits: HabitRepo
 
         val data = habits.snapshot()
         var retry = false
-        for (o in s.due(data.habits, data.entries, habits.fired(), now)) {
+        val fired = habits.fired()
+        for (o in s.due(data.habits, data.entries, fired, now)) {
             val id = Entry.idFor(o.habit.id, o.date)
-            val late = now - s.millis(o.date, o.habit.remindAt) > LATE_MS
+            val kinds = o.habit.reminders
+            val first = id !in fired
             // A phone that was off all morning should not suddenly ring for the 6 o'clock alarm.
-            if (o.habit.reminder == Reminder.Notify || (o.habit.reminder == Reminder.Alarm && late)) {
-                Notifications.remind(context, data, o)
-            } else if (!AlarmService.ring(context, o)) {
-                Notifications.remind(context, data, o)
-            }
+            val late = now - s.millis(o.date, o.habit.remindAt) > LATE_MS
+            val alarm = Reminder.Repeat in kinds || Reminder.Alarm in kinds
+            val rings = Reminder.Repeat in kinds || (Reminder.Alarm in kinds && !late)
+            val rang = rings && AlarmService.ring(context, o)
+            if ((first && Reminder.Notify in kinds) || (alarm && !rang)) Notifications.remind(context, data, o)
             habits.markFired(id, now)
         }
 

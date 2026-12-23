@@ -12,7 +12,7 @@ import com.habitlock.core.model.Category
 import com.habitlock.core.model.Entry
 import com.habitlock.core.model.Habit
 import com.habitlock.core.model.Proof
-import com.habitlock.core.model.Reminder
+import com.habitlock.core.model.Reminders
 import com.habitlock.core.model.Status
 import kotlinx.coroutines.flow.Flow
 
@@ -31,18 +31,18 @@ fun Category.toRow(dirty: Boolean) = CategoryRow(id, parentId, name, icon, color
 @Entity(tableName = "habits")
 data class HabitRow(
     @PrimaryKey val id: String, val title: String, val description: String, val categoryId: String, val subcategoryId: String?,
-    val startDate: String, val time: Int, val days: Int, val proof: Proof, val prompt: String, val reminder: Reminder,
+    val startDate: String, val time: Int, val days: Int, val proof: Proof, val prompt: String, val reminder: String,
     val remindAt: Int, val everyMinutes: Int, val failAt: Int?, val activeFrom: Long, val deleted: Boolean,
     val updatedAt: Long, val dirty: Boolean,
 ) {
     fun toModel() = Habit(
-        id, title, description, categoryId, subcategoryId, startDate, time, days, proof, prompt, reminder,
+        id, title, description, categoryId, subcategoryId, startDate, time, days, proof, prompt, Reminders.read(reminder),
         remindAt, everyMinutes, failAt, activeFrom, deleted, updatedAt,
     )
 }
 
 fun Habit.toRow(dirty: Boolean) = HabitRow(
-    id, title, description, categoryId, subcategoryId, startDate, time, days, proof, prompt, reminder,
+    id, title, description, categoryId, subcategoryId, startDate, time, days, proof, prompt, Reminders.write(reminders),
     remindAt, everyMinutes, failAt, activeFrom, deleted, updatedAt, dirty,
 )
 

@@ -118,20 +118,18 @@ fun EditScreen(vm: MainViewModel, data: Snapshot) {
         }
 
         Section("How it reminds you")
-        val remind = @Composable { modifier: Modifier -> TimeField("Remind me at", d.remindAt, modifier) { v -> set { copy(remindAt = v) } } }
-        Choice("Notification", "A normal notification", d.reminder == Reminder.Notify, { set { copy(reminder = Reminder.Notify) } }) { remind(Modifier) }
-        Choice("Alarm", "Rings until you stop it", d.reminder == Reminder.Alarm, { set { copy(reminder = Reminder.Alarm) } }) { remind(Modifier) }
-        Choice("Repeating alarm", "Rings again until completed or failed", d.reminder == Reminder.Repeat, { set { copy(reminder = Reminder.Repeat) } }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                remind(Modifier.weight(1f))
-                Field(
-                    d.every, { v -> set { copy(every = v.filter(Char::isDigit).take(3)) } }, Modifier.weight(1f), label = "Every (minutes)",
-                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-            }
+        Muted("Pick one or more. They all start at this time.")
+        TimeField("Remind me at", d.remindAt) { v -> set { copy(remindAt = v) } }
+        Spacer(Modifier.height(10.dp))
+        Choice("Notification", "A normal notification", Reminder.Notify in d.reminders, { set { toggle(Reminder.Notify) } }, several = true)
+        Choice("Alarm", "Rings once, until you stop it", Reminder.Alarm in d.reminders, { set { toggle(Reminder.Alarm) } }, several = true)
+        Choice("Repeating alarm", "Rings again until completed or failed", Reminder.Repeat in d.reminders, { set { toggle(Reminder.Repeat) } }, several = true) {
+            Field(
+                d.every, { v -> set { copy(every = v.filter(Char::isDigit).take(3)) } }, label = "Every (minutes)",
+                keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
         }
-        Choice("Block the phone", "Only essential apps open until completed or failed", d.reminder == Reminder.Block, { set { copy(reminder = Reminder.Block) } }) {
-            remind(Modifier)
+        Choice("Block the phone", "Only essential apps open until completed or failed", Reminder.Block in d.reminders, { set { toggle(Reminder.Block) } }, several = true) {
             Btn("Choose essential apps", Modifier.fillMaxWidth().padding(top = 10.dp)) { vm.push(Route.Apps) }
         }
 
@@ -162,18 +160,31 @@ private fun KindChip(kind: Category, chosen: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Choice(title: String, text: String, chosen: Boolean, onClick: () -> Unit, more: (@Composable ColumnScope.() -> Unit)? = null) {
+private fun Choice(title: String, text: String, chosen: Boolean, onClick: () -> Unit, several: Boolean = false, more: (@Composable ColumnScope.() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.RadioButton, onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp)).clickable(role = if (several) Role.Checkbox else Role.RadioButton, onClick = onClick)
             .semantics { selected = chosen }.padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        val ring by animateDpAsState(if (chosen) 6.dp else 1.5.dp, Motion.normal(), label = "ring")
-        Box(Modifier.size(20.dp).border(ring, fading(if (chosen) Colors.Champagne else Colors.Mute), CircleShape))
+        if (several) CheckBox(chosen) else {
+            val ring by animateDpAsState(if (chosen) 6.dp else 1.5.dp, Motion.normal(), label = "ring")
+            Box(Modifier.size(20.dp).border(ring, fading(if (chosen) Colors.Champagne else Colors.Mute), CircleShape))
+        }
         Column { Text(title); Muted(text) }
     }
     if (more != null) Expanding(chosen, Modifier.padding(start = 34.dp, bottom = 18.dp), more)
     Hairline()
+}
+
+/** Square, to tell "any of these" apart from "one of these". */
+@Composable
+private fun CheckBox(checked: Boolean) {
+    val fill = fading(Colors.Champagne.copy(alpha = if (checked) 1f else 0f))
+    Box(
+        Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(fill)
+            .border(1.5.dp, fading(if (checked) Colors.Champagne else Colors.Mute), RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center,
+    ) { Glyph(Glyphs.CHECK, Colors.OnChampagne.copy(alpha = fill.alpha), 15.dp) }
 }
 
 /** Runs the unsaved prompt against any photo from the gallery. */

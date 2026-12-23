@@ -1,7 +1,12 @@
 package com.habitlock.core.model
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import java.time.LocalDate
 
 /** Anything that syncs. [updatedAt] is the editing device's clock, in epoch milliseconds. */
@@ -29,12 +34,21 @@ enum class Proof {
     @SerialName("photo") Photo,
 }
 
-@Serializable
-enum class Reminder {
-    @SerialName("notify") Notify,
-    @SerialName("alarm") Alarm,
-    @SerialName("repeat") Repeat,
-    @SerialName("block") Block,
+/** A habit uses any mix of these, except that [Repeat] is an [Alarm] that insists, so it has one or the other. */
+enum class Reminder { Notify, Alarm, Repeat, Block }
+
+/** Stored and synced as a list such as "alarm,block". */
+object Reminders : KSerializer<Set<Reminder>> {
+    fun write(reminders: Set<Reminder>) = reminders.sorted().joinToString(",") { it.name.lowercase() }
+
+    /** Skips kinds from a newer version. A habit always keeps some reminder. */
+    fun read(text: String): Set<Reminder> =
+        text.split(',').mapNotNull { name -> Reminder.entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) } }
+            .toSet().ifEmpty { setOf(Reminder.Notify) }
+
+    override val descriptor = PrimitiveSerialDescriptor("Reminders", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: Set<Reminder>) = encoder.encodeString(write(value))
+    override fun deserialize(decoder: Decoder) = read(decoder.decodeString())
 }
 
 /** Times are minutes after local midnight; dates are ISO `yyyy-MM-dd`. */
@@ -51,7 +65,7 @@ data class Habit(
     val days: Int = ALL_DAYS,
     val proof: Proof = Proof.Manual,
     val prompt: String = "",
-    val reminder: Reminder = Reminder.Notify,
+    @SerialName("reminder") @Serializable(with = Reminders::class) val reminders: Set<Reminder> = setOf(Reminder.Notify),
     @SerialName("remind_at") val remindAt: Int = time,
     @SerialName("every_minutes") val everyMinutes: Int = 10,
     /** When it fails if still open; null means it never fails on its own. */
@@ -67,7 +81,7 @@ data class Habit(
     fun repeatsOn(date: LocalDate) = days and (1 shl (date.dayOfWeek.value - 1)) != 0
 
     fun sameSchedule(o: Habit) =
-        startDate == o.startDate && time == o.time && days == o.days && reminder == o.reminder &&
+        startDate == o.startDate && time == o.time && days == o.days && reminders == o.reminders &&
             remindAt == o.remindAt && everyMinutes == o.everyMinutes && failAt == o.failAt
 
     companion object {

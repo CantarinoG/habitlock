@@ -36,9 +36,8 @@ fun daysText(days: Int): String = when (days) {
 
 /** "Next alarm tomorrow, December 24 at 06:15". */
 fun nextText(h: Habit, entries: Map<String, Entry>, schedule: Schedule = Schedule(), now: Long = System.currentTimeMillis()): String {
-    val kind = when (h.reminder) { Reminder.Notify -> "notification"; Reminder.Block -> "block"; else -> "alarm" }
-    val at = schedule.nextReminder(h, entries, now) ?: return "No $kind coming up"
-    if (at == now) return if (h.reminder == Reminder.Block) "Blocking now" else "Alarm active now"
+    val at = schedule.nextReminder(h, entries, now) ?: return "No reminder coming up"
+    if (at == now) return if (Reminder.Block in h.reminders) "Blocking now" else "Alarm active now"
     val today = schedule.dateOf(now)
     val date = schedule.dateOf(at)
     val day = when (date) {
@@ -46,12 +45,14 @@ fun nextText(h: Habit, entries: Map<String, Entry>, schedule: Schedule = Schedul
         today.plusDays(1) -> "tomorrow, ${date.format(monthDay)}"
         else -> if (date.year == today.year) date.short() else date.full()
     }
-    return "Next $kind $day at ${hm(h.remindAt)}"
+    return "Next ${kindsText(h)} $day at ${hm(h.remindAt)}"
 }
 
-fun reminderText(h: Habit): String = when (h.reminder) {
-    Reminder.Notify -> "Notification at ${hm(h.remindAt)}"
-    Reminder.Alarm -> "Alarm at ${hm(h.remindAt)}"
-    Reminder.Repeat -> "Alarm at ${hm(h.remindAt)}, again every ${h.everyMinutes} min"
-    Reminder.Block -> "Phone blocks at ${hm(h.remindAt)}"
+/** "alarm and phone block" */
+private fun kindsText(h: Habit): String {
+    val names = h.reminders.sorted().map { when (it) { Reminder.Notify -> "notification"; Reminder.Block -> "phone block"; else -> "alarm" } }
+    return if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last()
 }
+
+fun reminderText(h: Habit): String = kindsText(h).replaceFirstChar(Char::uppercase) + " at ${hm(h.remindAt)}" +
+    if (Reminder.Repeat in h.reminders) ", ringing again every ${h.everyMinutes} min" else ""

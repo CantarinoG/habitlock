@@ -265,7 +265,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun trySync() = container.account.sync()
 
-    fun signOut() = viewModelScope.launch { container.account.signOut(); stack = listOf(Route.Today) }
+    fun photosWaiting() = container.photos.anyWaiting()
+    fun signOut() = viewModelScope.launch { container.photos.clear(); container.account.signOut(); stack = listOf(Route.Today) }
 }
 
 fun syncMessage(problem: SupabaseException.Kind?): String = when (problem) {

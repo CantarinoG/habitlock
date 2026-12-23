@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "habitlock"
 include(":core")
+include(":app")

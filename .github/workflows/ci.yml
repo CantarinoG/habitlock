@@ -16,4 +16,4 @@ jobs:
       - name: Test and build (Docker)
         env:
           HABITLOCK_M2: ${{ github.workspace }}/../.m2-ci
-        run: mkdir -p "$HABITLOCK_M2" && ./build.sh test
+        run: mkdir -p "$HABITLOCK_M2" && ./build.sh test assembleDebug

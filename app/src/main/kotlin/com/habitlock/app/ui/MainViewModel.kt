@@ -37,6 +37,7 @@ sealed interface Route {
     data object History : Route
     data object Categories : Route
     data object Settings : Route
+    data object Habits : Route
     data class Detail(val habitId: String) : Route
     data object Edit : Route
     data class Look(val categoryId: String) : Route

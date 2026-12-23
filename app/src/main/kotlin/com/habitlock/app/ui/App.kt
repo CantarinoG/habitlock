@@ -81,6 +81,7 @@ private fun SignedIn(vm: MainViewModel, data: Snapshot) {
             Route.History -> HistoryScreen(vm, data)
             Route.Categories -> CategoriesScreen(vm, data)
             Route.Settings -> SettingsScreen(vm)
+            Route.Habits -> HabitsScreen(vm, data)
             is Route.Detail -> DetailScreen(vm, data, shown.habitId)
             Route.Edit -> EditScreen(vm, data)
             is Route.Look -> LookScreen(vm, data, shown.categoryId)

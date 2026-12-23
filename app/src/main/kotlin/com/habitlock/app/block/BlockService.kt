@@ -16,6 +16,7 @@ import com.habitlock.app.data.AppSettings
 import com.habitlock.app.data.Snapshot
 import com.habitlock.app.photo.CaptureActivity
 import com.habitlock.app.reminders.AlarmService
+import com.habitlock.app.reminders.LinkedApp
 import com.habitlock.app.reminders.Notifications
 import com.habitlock.app.ui.defaultEssentialApps
 import com.habitlock.core.model.Proof
@@ -137,6 +138,7 @@ class BlockService : Service() {
                 standAsideUntil = SystemClock.elapsedRealtime() + CAMERA_OPEN_MS
                 CaptureActivity.open(this, o.habit.id, o.date)
             }
+            o.habit.openApp?.let { LinkedApp.open(this, o.habit.id, o.date, it) } == true -> Unit
             else -> scope.launch { container.habits.setStatus(o.habit.id, o.date, Status.Done) }
         }
     }

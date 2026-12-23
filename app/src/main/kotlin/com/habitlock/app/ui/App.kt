@@ -2,6 +2,7 @@ package com.habitlock.app.ui
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,6 +87,7 @@ private fun SignedIn(vm: MainViewModel, data: Snapshot) {
             Route.Edit -> EditScreen(vm, data)
             is Route.Look -> LookScreen(vm, data, shown.categoryId)
             Route.Apps -> AppsScreen(vm)
+            Route.PickApp -> PickAppScreen(vm)
             Route.SignIn -> SignInScreen(vm, onBack = vm::back)
         } }
     }
@@ -159,9 +161,9 @@ private fun TabBar(route: Route, vm: MainViewModel) {
 
 /** Scrolling page body with room for the tab bar and system bars. */
 @Composable
-fun Page(content: @Composable ColumnScope.() -> Unit) {
+fun Page(scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().imePadding().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding()
+        Modifier.fillMaxSize().imePadding().statusBarsPadding().verticalScroll(scroll).navigationBarsPadding()
             .padding(start = 22.dp, end = 22.dp, bottom = 120.dp),
         content = content,
     )

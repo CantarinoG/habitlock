@@ -66,7 +66,7 @@ fun EditScreen(vm: MainViewModel, data: Snapshot) {
     val d = kept[0] ?: return
     fun set(change: Draft.() -> Draft) { vm.draft = vm.draft?.change() }
 
-    Page {
+    Page(vm.editScroll) {
         Header(if (d.copied) "Duplicate habit" else if (d.id == null) "New habit" else "Edit habit", vm::back)
         Field(d.title, { v -> set { copy(title = v.take(200)) } }, label = "Title", keyboard = sentences)
         Field(d.description, { v -> set { copy(description = v.take(2000)) } }, label = "Description", minLines = 2, keyboard = sentences)
@@ -108,13 +108,16 @@ fun EditScreen(vm: MainViewModel, data: Snapshot) {
         }
 
         Section("How it gets completed")
-        Choice("I mark it myself", "One tap", d.proof == Proof.Manual, { set { copy(proof = Proof.Manual) } })
-        Choice("Photo checked by AI", "Gemini compares it with your prompt", d.proof == Proof.Photo, { set { copy(proof = Proof.Photo) } }) {
+        Choice("I mark it myself", "One tap", d.proof == Proof.Manual && !d.opens, { set { copy(proof = Proof.Manual, opens = false) } })
+        Choice("Photo checked by AI", "Gemini compares it with your prompt", d.proof == Proof.Photo, { set { copy(proof = Proof.Photo, opens = false) } }) {
             Field(
                 d.prompt, { v -> set { copy(prompt = v.take(2000)) } }, label = "What should the photo prove?", minLines = 4,
                 placeholder = "Check that the photo shows an empty water bottle.", keyboard = sentences,
             )
             PromptTester(vm, d)
+        }
+        Choice("Opening an app", "The reminder opens it and completes the habit", d.opens, { set { copy(proof = Proof.Manual, opens = true) } }) {
+            PickerField("App", d.openApp?.let { rememberAppName(it) ?: "Not on this phone" } ?: "Choose an app") { vm.push(Route.PickApp) }
         }
 
         Section("How it reminds you")

@@ -51,4 +51,14 @@ class DraftTest {
         assertEquals(setOf(Reminder.Notify, Reminder.Repeat, Reminder.Block), d.toggle(Reminder.Repeat).reminders)
         assertNotNull(ok.toggle(Reminder.Notify).problem())
     }
+
+    @Test fun `an app is required when opening one completes the habit, and never replaces a photo`() {
+        assertNotNull(ok.copy(opens = true).problem())
+        val linked = ok.copy(opens = true, openApp = "org.app")
+        assertNull(linked.problem())
+        assertEquals("org.app", linked.toHabit().openApp)
+        assertTrue(Draft.of(linked.toHabit()).opens)
+        assertNull(linked.copy(opens = false).toHabit().openApp)
+        assertNull(linked.copy(proof = Proof.Photo, prompt = "x").toHabit().openApp)
+    }
 }

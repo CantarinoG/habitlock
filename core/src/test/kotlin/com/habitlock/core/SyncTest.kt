@@ -105,7 +105,7 @@ class SupabaseTest {
         SupabaseRemote(http, "https://x", "k") { "t" }.push(Changes(habits = listOf(habit)))
         val call = http.calls.single()
         assertTrue("on_conflict=user_id,id" in call.url)
-        for (key in listOf("category_id", "subcategory_id", "start_date", "remind_at", "every_minutes", "fail_at", "active_from", "deleted", "updated_at")) {
+        for (key in listOf("category_id", "subcategory_id", "start_date", "remind_at", "every_minutes", "fail_at", "active_from", "open_app", "deleted", "updated_at")) {
             assertTrue("\"$key\":" in call.body, key)
         }
         assertTrue("\"reminder\":\"notify\"" in call.body)

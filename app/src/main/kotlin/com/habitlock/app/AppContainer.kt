@@ -34,7 +34,7 @@ class AppContainer(private val context: Context) {
     private val http = HttpUrlConnectionTransport()
 
     val settings = SettingsRepository(context.dataStore, AndroidKeystoreCipher())
-    val habits = HabitRepository(Room.databaseBuilder(context, AppDatabase::class.java, "habitlock.db").build(), settings)
+    val habits = HabitRepository(Room.databaseBuilder(context, AppDatabase::class.java, "habitlock.db").addMigrations(*AppDatabase.MIGRATIONS).build(), settings)
     val account = Account(
         settings, habits,
         SupabaseAuth(http, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY),

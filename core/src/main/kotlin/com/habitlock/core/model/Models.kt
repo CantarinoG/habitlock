@@ -77,6 +77,8 @@ data class Habit(
     @SerialName("active_from") val activeFrom: Long,
     val deleted: Boolean = false,
     @SerialName("updated_at") override val updatedAt: Long,
+    /** Package of the Android app that the reminder opens, which completes the habit. Never set together with [Proof.Photo]. */
+    @SerialName("open_app") val openApp: String? = null,
 ) : Synced {
     fun repeatsOn(date: LocalDate) = days and (1 shl (date.dayOfWeek.value - 1)) != 0
 

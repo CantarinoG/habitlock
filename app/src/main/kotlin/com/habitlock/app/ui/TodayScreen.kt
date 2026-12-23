@@ -29,7 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.habitlock.app.data.Snapshot
+import com.habitlock.app.reminders.LinkedApp
 import com.habitlock.core.model.*
 import com.habitlock.core.schedule.*
 import java.time.LocalDate
@@ -109,7 +111,8 @@ fun TodayScreen(vm: MainViewModel, data: Snapshot, signInNeeded: Boolean) {
             HabitRow(o, data, { vm.push(Route.Detail(o.habit.id)) }) {
                 when {
                     o.status != Status.Open -> vm.setStatus(o.habit, today, Status.Open)
-                    else -> vm.complete(o.habit, today)
+                    // The tick only marks it. Opening the linked app is what the bigger buttons are for.
+                    else -> vm.complete(o.habit, today, openApp = false)
                 }
             }
         }
@@ -146,4 +149,13 @@ private fun NextCard(vm: MainViewModel, data: Snapshot, o: Occurrence, minutes: 
     }
 }
 
-fun completeLabel(habit: Habit) = if (habit.proof == Proof.Photo) "Take photo" else "Mark complete"
+/** The linked app's name, or null if there is none on this phone. */
+@Composable
+fun rememberAppName(packageName: String?): String? {
+    val context = LocalContext.current
+    return remember(packageName) { LinkedApp.name(context, packageName) }
+}
+
+@Composable
+fun completeLabel(habit: Habit): String =
+    if (habit.proof == Proof.Photo) "Take photo" else rememberAppName(habit.openApp)?.let { "Open $it" } ?: "Mark complete"

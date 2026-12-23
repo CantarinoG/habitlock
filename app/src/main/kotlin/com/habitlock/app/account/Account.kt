@@ -72,6 +72,8 @@ class Account(
         if (settings.session.first() == null) return@withLock null
         val result = try {
             engine.sync()
+            // Signing up can end in a sign-in, for example after confirming the email.
+            habits.addStarterCategories()
             settings.setLastSync(now())
             null
         } catch (e: SupabaseException) {

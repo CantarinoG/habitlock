@@ -73,4 +73,16 @@ class HabitRepositoryTest {
         repo.setHabitDeleted("h", false)
         assertNotNull(repo.snapshot().habit("h"))
     }
+
+    @Test fun `starter categories appear once, and stay away after being deleted`() = runBlocking {
+        repo.addStarterCategories()
+        val ids = repo.snapshot().categories.map { it.id }
+        assertEquals(8, ids.size)
+        assertEquals(8, repo.pending().categories.size)
+        repo.addStarterCategories()
+        assertEquals(8, repo.snapshot().categories.size)
+        repo.setCategoriesDeleted(ids, true)
+        repo.addStarterCategories()
+        assertTrue(repo.snapshot().categories.isEmpty())
+    }
 }

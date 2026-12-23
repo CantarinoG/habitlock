@@ -66,6 +66,7 @@ interface HabitDao {
     @Query("SELECT * FROM habits") fun habits(): Flow<List<HabitRow>>
     @Query("SELECT * FROM entries") fun entries(): Flow<List<EntryRow>>
 
+    @Query("SELECT COUNT(*) FROM categories") suspend fun categoryCount(): Int
     @Query("SELECT * FROM categories WHERE id = :id") suspend fun category(id: String): CategoryRow?
     @Query("SELECT * FROM habits WHERE id = :id") suspend fun habit(id: String): HabitRow?
     @Query("SELECT * FROM entries WHERE id = :id") suspend fun entry(id: String): EntryRow?

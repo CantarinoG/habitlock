@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ fun HistoryScreen(vm: MainViewModel, data: Snapshot) {
             MonthArrow("Next month", month < YearMonth.from(today), flip = true) { show(month.plusMonths(1)) }
         }
         Row { DAY_NAMES.forEach { Muted(it, Modifier.weight(1f), TextAlign.Center) } }
+        AnimatedContent(month, transitionSpec = { Motion.drift(targetState > initialState) }, label = "month") { month -> Column {
         val lead = month.atDay(1).dayOfWeek.value - 1
         for (week in 0 until (lead + month.lengthOfMonth() + 6) / 7) {
             Row(Modifier.padding(top = 4.dp)) {
@@ -70,12 +72,15 @@ fun HistoryScreen(vm: MainViewModel, data: Snapshot) {
                 }
             }
         }
+        } }
 
         val list = schedule.occurrences(data.habits, data.entries, day)
         val label = if (day == today) "Today" else day.short()
         Section(if (list.isEmpty()) label else "$label: ${list.count { it.status == Status.Done }} of ${list.size} complete")
-        if (list.isEmpty()) Muted("Nothing was scheduled.")
-        list.forEach { o -> HabitRow(o, data, { vm.push(Route.Detail(o.habit.id)) }, null) }
+        AnimatedContent(day to list, contentKey = { it.first }, transitionSpec = { Motion.swap() }, label = "day") { (_, shown) -> Column {
+            if (shown.isEmpty()) Muted("Nothing was scheduled.")
+            shown.forEach { o -> HabitRow(o, data, { vm.push(Route.Detail(o.habit.id)) }, null) }
+        } }
 
         Section(if (month == YearMonth.from(today)) "This month by category" else "Month by category")
         val stats = remember(data, month) { statsByCategory(data.categories, data.habits, data.entries.values, month) }
@@ -102,7 +107,7 @@ private fun MonthArrow(label: String, enabled: Boolean, flip: Boolean = false, o
 private fun DayCell(number: Int, list: List<Occurrence>, chosen: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val share = if (list.isEmpty()) 0f else list.count { it.status == Status.Done } / list.size.toFloat()
     Box(
-        Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(if (chosen) Colors.Champagne.copy(alpha = .2f) else Color.Transparent)
+        Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(fading(Colors.Champagne.copy(alpha = if (chosen) .2f else 0f)))
             .clickable(enabled, role = Role.Button, onClick = onClick).semantics { selected = chosen },
         contentAlignment = Alignment.Center,
     ) {
@@ -127,7 +132,7 @@ private fun Meter(kind: Category, tally: Tally, nested: Boolean) {
         Badge(kind, if (nested) 30.dp else 40.dp)
         Text(kind.name, Modifier.width(if (nested) 82.dp else 92.dp), color = text, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color(0xFF2A2725))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(tally.percent / 100f).background(color))
+            Box(Modifier.fillMaxHeight().fillMaxWidth(growing(tally.percent / 100f)).background(color))
         }
         Text("${tally.percent}%", Modifier.width(44.dp), color = text, fontSize = size, textAlign = TextAlign.End)
     }

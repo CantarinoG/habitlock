@@ -50,7 +50,7 @@ fun CategoriesScreen(vm: MainViewModel, data: Snapshot) {
             KindRow(c, 18.sp, "$count habit${if (count == 1) "" else "s"}, ${children.size} subcategor${if (children.size == 1) "y" else "ies"}") {
                 vm.openCategory = if (open) null else c.id
             }
-            if (open) Column(Modifier.padding(start = 22.dp, bottom = 18.dp)) {
+            Expanding(open, Modifier.padding(start = 22.dp, bottom = 18.dp)) {
                 children.forEach { s -> KindRow(s, 16.sp, null, "Change") { vm.push(Route.Look(s.id)) } }
                 AddRow("New subcategory") { vm.addCategory(it, c) }
                 Btn("Change ${c.name} icon and colour", Modifier.fillMaxWidth().padding(top = 6.dp), Tone.Quiet) { vm.push(Route.Look(c.id)) }
@@ -89,7 +89,10 @@ private fun AddRow(placeholder: String, onAdd: (String) -> Unit) {
 
 @Composable
 fun LookScreen(vm: MainViewModel, data: Snapshot, id: String) {
-    val kind = data.category(id) ?: return
+    // Still drawn while it slides away after being removed.
+    val kept = remember { arrayOfNulls<Category>(1) }
+    data.category(id)?.let { kept[0] = it }
+    val kind = kept[0] ?: return
     val parent = data.category(kind.parentId)
     var name by remember { mutableStateOf(kind.name) }
     fun rename() { name.trim().takeIf { it.isNotEmpty() && it != kind.name }?.let { vm.saveCategory(kind.copy(name = it)) } }
@@ -105,7 +108,7 @@ fun LookScreen(vm: MainViewModel, data: Snapshot, id: String) {
         Grid(PALETTE.keys.toList()) { color ->
             val chosen = color == kind.color
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, if (chosen) tint(color) else Color.Transparent, RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, fading(if (chosen) tint(color) else tint(color).copy(alpha = 0f)), RoundedCornerShape(16.dp))
                     .clickable(role = Role.RadioButton) { vm.saveCategory(kind.copy(color = color)) }.semantics { selected = chosen }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -116,11 +119,11 @@ fun LookScreen(vm: MainViewModel, data: Snapshot, id: String) {
         Section("Icon")
         Grid(DRAWINGS.keys.toList()) { icon ->
             val chosen = icon == kind.icon
-            val color = tint(kind.color)
+            val color = fading(tint(kind.color))
             Box(
                 Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(18.dp))
-                    .background(if (chosen) color.copy(alpha = .17f) else Color.Transparent)
-                    .border(1.dp, if (chosen) color else Color.Transparent, RoundedCornerShape(18.dp))
+                    .background(fading(color.copy(alpha = if (chosen) .17f else 0f)))
+                    .border(1.dp, fading(color.copy(alpha = if (chosen) 1f else 0f)), RoundedCornerShape(18.dp))
                     .clickable(role = Role.RadioButton) { vm.saveCategory(kind.copy(icon = icon)) }
                     .semantics { contentDescription = icon; selected = chosen },
                 contentAlignment = Alignment.Center,

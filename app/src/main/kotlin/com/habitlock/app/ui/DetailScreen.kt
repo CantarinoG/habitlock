@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.AnimatedContent
 import com.habitlock.app.data.Snapshot
 import com.habitlock.core.model.*
 import com.habitlock.core.schedule.*
@@ -53,7 +54,7 @@ fun DetailScreen(vm: MainViewModel, data: Snapshot, habitId: String) {
             TextAction("Edit") { vm.edit(habit) }
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 200.dp)) {
-            Drawing(kind?.icon ?: "Leaf", tint(kind?.color).copy(alpha = .75f), 180.dp, Modifier.align(Alignment.TopEnd).offset(x = 30.dp), 1.6.dp)
+            TracedDrawing(kind?.icon ?: "Leaf", tint(kind?.color).copy(alpha = .75f), 180.dp, Modifier.align(Alignment.TopEnd).offset(x = 30.dp), 1.6.dp)
             Column(Modifier.fillMaxWidth(.66f)) {
                 Title(habit.title, 32.sp)
                 val parent = data.category(habit.categoryId)?.takeIf { it.id != kind?.id }
@@ -62,7 +63,7 @@ fun DetailScreen(vm: MainViewModel, data: Snapshot, habitId: String) {
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            when (status) {
+            AnimatedContent(status, transitionSpec = { Motion.swap() }, label = "status") { shown -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { when (shown) {
                 null -> Muted("Not scheduled today")
                 Status.Open -> {
                     Btn(completeLabel(habit), Modifier.fillMaxWidth(), Tone.Main) { vm.complete(habit, today) }
@@ -74,10 +75,10 @@ fun DetailScreen(vm: MainViewModel, data: Snapshot, habitId: String) {
                     Btn("Mark failed", Modifier.fillMaxWidth(), danger = true) { vm.setStatus(habit, today, Status.Failed) }
                 }
                 else -> {
-                    Text(if (status == Status.Done) "Completed today" else "Failed today")
+                    Text(if (shown == Status.Done) "Completed today" else "Failed today")
                     Btn("Reopen", Modifier.fillMaxWidth()) { vm.setStatus(habit, today, Status.Open) }
                 }
-            }
+            } } }
             if (note != null) Muted(note)
         }
         Spacer(Modifier.height(18.dp))

@@ -1,11 +1,17 @@
 package com.habitlock.app.ui
 
+import androidx.compose.animation.*
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,7 +96,7 @@ fun Glyph(data: String, color: Color = Colors.Champagne, size: Dp = 22.dp, modif
 
 @Composable
 fun Badge(kind: Category?, size: Dp = 48.dp, modifier: Modifier = Modifier) {
-    val color = tint(kind?.color)
+    val color = fading(tint(kind?.color))
     Box(
         modifier.size(size).clip(RoundedCornerShape(size / 3)).background(color.copy(alpha = .17f).compositeOver(Colors.Black)),
         contentAlignment = Alignment.Center,
@@ -108,9 +114,12 @@ fun Btn(text: String, modifier: Modifier = Modifier, tone: Tone = Tone.Plain, da
         tone == Tone.Quiet -> Colors.Mute
         else -> Colors.Ink
     }
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) .97f else 1f, tween(Motion.QUICK), label = "press")
     Box(
-        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(25.dp)).background(background.copy(alpha = background.alpha * if (enabled) 1f else .5f))
-            .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
+        modifier.graphicsLayer { scaleX = press; scaleY = press }.heightIn(min = 50.dp).clip(RoundedCornerShape(25.dp)).background(background.copy(alpha = background.alpha * if (enabled) 1f else .5f))
+            .clickable(touch, LocalIndication.current, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = color, fontWeight = if (tone == Tone.Main) FontWeight.Medium else FontWeight.Normal, textAlign = TextAlign.Center) }
 }
@@ -174,17 +183,20 @@ fun TextAction(text: String, onClick: () -> Unit) {
 
 @Composable
 fun StatusMark(status: Status?, modifier: Modifier = Modifier, size: Dp = 26.dp) {
-    val color = if (status == Status.Failed) Colors.Fail else Colors.Champagne
+    val color = fading(if (status == Status.Failed) Colors.Fail else Colors.Champagne)
+    val fill by animateFloatAsState(if (status == Status.Done) 1f else 0f, Motion.normal(), label = "fill")
     Box(
-        modifier.size(size).clip(CircleShape).background(if (status == Status.Done) color else Color.Transparent).border(1.5.dp, color, CircleShape),
+        modifier.size(size).clip(CircleShape).background(color.copy(alpha = fill)).border(1.5.dp, color, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        when (status) {
+        AnimatedContent(status, contentAlignment = Alignment.Center, label = "mark", transitionSpec = {
+            (fadeIn(Motion.normal()) + scaleIn(Motion.normal(), .4f)) togetherWith fadeOut(tween(Motion.QUICK))
+        }) { shown -> when (shown) {
             Status.Done -> Glyph(Glyphs.CHECK, Colors.OnChampagne, size * .7f)
             Status.Failed -> Glyph(Glyphs.X, Colors.Fail, size * .6f)
             Status.Waiting -> Box(Modifier.size(size * .3f).clip(CircleShape).background(color))
             else -> Unit
-        }
+        } }
     }
 }
 

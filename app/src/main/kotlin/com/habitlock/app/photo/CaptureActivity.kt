@@ -187,7 +187,7 @@ class CaptureActivity : ComponentActivity() {
             null -> "Too late" to "This habit had already failed when you took the photo."
         }
         Centered {
-            Drawing(kind?.icon ?: "Leaf", tint(kind?.color), 220.dp, stroke = 2.dp)
+            TracedDrawing(kind?.icon ?: "Leaf", tint(kind?.color), 220.dp, stroke = 2.dp)
             Title(title, 32.sp, Modifier.padding(top = 20.dp, bottom = 8.dp))
             Muted(note, Modifier.widthIn(max = 300.dp), TextAlign.Center)
             if (test) Muted("Test mode: nothing was saved.", Modifier.padding(top = 8.dp))

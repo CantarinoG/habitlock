@@ -13,11 +13,14 @@ import com.habitlock.app.data.SettingsRepository
 import com.habitlock.core.schedule.Schedule
 import com.habitlock.core.sync.SupabaseAuth
 import com.habitlock.core.sync.SupabaseRemote
+import com.habitlock.app.reminders.Notifications
+import com.habitlock.app.reminders.ReminderEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -38,7 +41,12 @@ class AppContainer(private val context: Context) {
     /** Read fresh each time, so travelling to another time zone just works. */
     val schedule get() = Schedule()
 
+    val reminders = ReminderEngine(context, habits) { schedule }
+
     fun start() {
+        Notifications.createChannels(context)
+        // Any change, from the user or another device, can move what happens next.
+        scope.launch { habits.data.distinctUntilChanged().conflate().collect { reminders.refresh() } }
         SyncWorker.periodically(context)
         scope.launch { habits.unsynced.distinctUntilChanged().filter { it > 0 }.collect { SyncWorker.soon(context) } }
     }

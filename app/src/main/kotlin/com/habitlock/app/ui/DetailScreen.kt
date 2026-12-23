@@ -83,7 +83,11 @@ fun DetailScreen(vm: MainViewModel, data: Snapshot, habitId: String) {
         }
         Spacer(Modifier.height(18.dp))
         Fact("Repeats", "${daysText(habit.days)} at ${hm(habit.time)}")
-        Fact("Proof", if (habit.proof == Proof.Photo) "Photo checked by Gemini" else "You mark it")
+        Fact("Proof", when {
+            habit.proof == Proof.Photo -> "Photo checked by Gemini"
+            habit.openApp != null -> "Opening ${rememberAppName(habit.openApp) ?: "an app that is not on this phone"}"
+            else -> "You mark it"
+        })
         Fact("Reminder", reminderText(habit))
         Fact("Next", remember(habit, data, minutes) { nextText(habit, data.entries) }.removePrefix("Next ").replaceFirstChar(Char::uppercase))
         Fact("Fails", habit.failAt?.let { "If not complete by ${hm(it)}" } ?: "Never on its own")

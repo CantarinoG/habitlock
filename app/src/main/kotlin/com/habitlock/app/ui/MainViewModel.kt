@@ -1,6 +1,7 @@
 package com.habitlock.app.ui
 
 import android.app.Application
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import com.habitlock.app.data.AppSettings
 import com.habitlock.app.data.HabitSort
 import com.habitlock.app.data.Snapshot
 import com.habitlock.app.photo.CaptureActivity
+import com.habitlock.app.reminders.LinkedApp
 import com.habitlock.app.photo.ReviewWorker
 import com.habitlock.core.ai.GeminiException
 import com.habitlock.core.ai.GeminiModel
@@ -46,6 +48,7 @@ sealed interface Route {
     data object Edit : Route
     data class Look(val categoryId: String) : Route
     data object Apps : Route
+    data object PickApp : Route
 
     /** Shown over the app when the session ended but the data is still here. */
     data object SignIn : Route
@@ -64,6 +67,9 @@ data class Draft(
     val days: Int = Habit.ALL_DAYS,
     val proof: Proof = Proof.Manual,
     val prompt: String = "",
+    /** Completed by opening [openApp]. */
+    val opens: Boolean = false,
+    val openApp: String? = null,
     val reminders: Set<Reminder> = setOf(Reminder.Notify),
     val remindAt: Int = 19 * 60,
     val every: String = "10",
@@ -76,6 +82,7 @@ data class Draft(
         categoryId == null -> "Pick a category"
         days == 0 -> "Pick at least one day"
         proof == Proof.Photo && prompt.isBlank() -> "Write what the photo should prove"
+        opens && openApp == null -> "Choose the app to open"
         reminders.isEmpty() -> "Pick at least one reminder"
         Reminder.Repeat in reminders && (every.toIntOrNull() ?: 0) !in 1..720 -> "Repeat every 1 to 720 minutes"
         fails && failAt <= time -> "The fail time must be after the habit time"
@@ -98,6 +105,7 @@ data class Draft(
         categoryId = categoryId!!, subcategoryId = subcategoryId, startDate = startDate.toString(), time = time, days = days,
         proof = proof, prompt = prompt.trim(), reminders = reminders, remindAt = remindAt,
         everyMinutes = every.toIntOrNull()?.coerceIn(1, 720) ?: 10, failAt = failAt.takeIf { fails }, activeFrom = 0, updatedAt = 0,
+        openApp = openApp.takeIf { opens && proof == Proof.Manual },
     )
 
     companion object {
@@ -106,7 +114,7 @@ data class Draft(
             categoryId = h.categoryId, subcategoryId = h.subcategoryId,
             startDate = if (copy) LocalDate.now() else LocalDate.parse(h.startDate), time = h.time, days = h.days, proof = h.proof,
             prompt = h.prompt, reminders = h.reminders, remindAt = h.remindAt, every = h.everyMinutes.toString(),
-            fails = h.failAt != null, failAt = h.failAt ?: END_OF_DAY,
+            opens = h.openApp != null, openApp = h.openApp, fails = h.failAt != null, failAt = h.failAt ?: END_OF_DAY,
         )
     }
 }
@@ -127,6 +135,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var stack by mutableStateOf<List<Route>>(listOf(Route.Today))
         private set
     var draft by mutableStateOf<Draft?>(null)
+    /** Kept while choosing an app, so the form is where it was left. */
+    var editScroll = ScrollState(0)
+        private set
     var toast by mutableStateOf<Toast?>(null)
         private set
     var openCategory by mutableStateOf<String?>(null)
@@ -163,8 +174,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Completes the habit, or asks for the photo it needs. */
-    fun complete(habit: Habit, date: LocalDate) {
-        if (habit.proof == Proof.Photo) CaptureActivity.open(getApplication(), habit.id, date) else setStatus(habit, date, Status.Done)
+    fun complete(habit: Habit, date: LocalDate, openApp: Boolean = true) {
+        when {
+            habit.proof == Proof.Photo -> CaptureActivity.open(getApplication(), habit.id, date)
+            openApp && habit.openApp?.let { LinkedApp.open(getApplication(), habit.id, date, it) } == true -> Unit
+            else -> setStatus(habit, date, Status.Done)
+        }
     }
 
     fun newHabit() {
@@ -175,10 +190,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             categoryId = category?.id, subcategoryId = category?.let { data.children(it.id).firstOrNull()?.id },
             time = next, remindAt = next,
         )
+        editScroll = ScrollState(0)
         push(Route.Edit)
     }
 
-    fun edit(habit: Habit, copy: Boolean = false) { draft = Draft.of(habit, copy); push(Route.Edit) }
+    fun edit(habit: Habit, copy: Boolean = false) { draft = Draft.of(habit, copy); editScroll = ScrollState(0); push(Route.Edit) }
 
     fun saveDraft() {
         val d = draft ?: return

@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.habitlock.core.model.Category
 import com.habitlock.core.model.Entry
 import com.habitlock.core.model.Habit
@@ -33,17 +35,17 @@ data class HabitRow(
     @PrimaryKey val id: String, val title: String, val description: String, val categoryId: String, val subcategoryId: String?,
     val startDate: String, val time: Int, val days: Int, val proof: Proof, val prompt: String, val reminder: String,
     val remindAt: Int, val everyMinutes: Int, val failAt: Int?, val activeFrom: Long, val deleted: Boolean,
-    val updatedAt: Long, val dirty: Boolean,
+    val updatedAt: Long, val dirty: Boolean, val openApp: String?,
 ) {
     fun toModel() = Habit(
         id, title, description, categoryId, subcategoryId, startDate, time, days, proof, prompt, Reminders.read(reminder),
-        remindAt, everyMinutes, failAt, activeFrom, deleted, updatedAt,
+        remindAt, everyMinutes, failAt, activeFrom, deleted, updatedAt, openApp,
     )
 }
 
 fun Habit.toRow(dirty: Boolean) = HabitRow(
     id, title, description, categoryId, subcategoryId, startDate, time, days, proof, prompt, Reminders.write(reminders),
-    remindAt, everyMinutes, failAt, activeFrom, deleted, updatedAt, dirty,
+    remindAt, everyMinutes, failAt, activeFrom, deleted, updatedAt, dirty, openApp,
 )
 
 @Entity(tableName = "entries")
@@ -93,7 +95,15 @@ interface HabitDao {
     @Query("DELETE FROM fired WHERE at < :before") suspend fun pruneFired(before: Long)
 }
 
-@Database(entities = [CategoryRow::class, HabitRow::class, EntryRow::class, FiredRow::class], version = 1)
+@Database(entities = [CategoryRow::class, HabitRow::class, EntryRow::class, FiredRow::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): HabitDao
+
+    companion object {
+        val MIGRATIONS = arrayOf(
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE habits ADD COLUMN openApp TEXT")
+            },
+        )
+    }
 }

@@ -103,3 +103,35 @@ fun AppsScreen(vm: MainViewModel) {
         }
     }
 }
+
+/** Picks the app that completes the habit being edited. */
+@Composable
+fun PickAppScreen(vm: MainViewModel) {
+    val context = LocalContext.current
+    val apps by produceState<List<InstalledApp>?>(null) { value = loadLaunchableApps(context) }
+    var search by remember { mutableStateOf("") }
+    val shown = apps.orEmpty().filter { it.label.contains(search.trim(), ignoreCase = true) }
+
+    LazyColumn(Modifier.fillMaxSize().imePadding().statusBarsPadding().padding(horizontal = 22.dp), contentPadding = PaddingValues(bottom = 60.dp)) {
+        item {
+            Header("Choose an app", vm::back)
+            Field(search, { search = it }, Modifier.padding(bottom = 10.dp), placeholder = "Search")
+            if (apps == null) Muted("Loading apps") else if (shown.isEmpty()) Muted("No app with this name.")
+        }
+        items(shown, key = { it.packageName }) { app ->
+            val on = app.packageName == vm.draft?.openApp
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.RadioButton) {
+                    vm.draft = vm.draft?.copy(openApp = app.packageName)
+                    vm.back()
+                }.semantics { selected = on }.padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(app.icon, 48.dp)
+                Text(app.label, Modifier.weight(1f))
+                if (on) StatusMark(Status.Done)
+            }
+            Hairline()
+        }
+    }
+}

@@ -103,7 +103,9 @@ class HabitRepository(
         dao.pruneFired(at - 3 * 24 * 60 * 60_000L)
     }
 
-    suspend fun addStarterCategories() {
+    /** Does nothing if there ever were categories, even deleted ones, so clearing them out sticks. */
+    suspend fun addStarterCategories() = db.withTransaction {
+        if (dao.categoryCount() > 0) return@withTransaction
         fun new(name: String, icon: String, color: String, order: Int, parent: String? = null) =
             Category(UUID.randomUUID().toString(), parent, name, icon, color, order, updatedAt = now())
         val health = new("Health", "Heart", "Rose", 0)

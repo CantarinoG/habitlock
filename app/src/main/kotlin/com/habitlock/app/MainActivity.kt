@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.habitlock.app.account.SyncWorker
 import com.habitlock.app.ui.App
 import com.habitlock.app.ui.HabitlockTheme
 import com.habitlock.app.ui.MainViewModel
@@ -20,6 +21,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         if (savedInstanceState == null) open(intent)
         setContent { HabitlockTheme { App(vm) } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Brings in what changed on other devices.
+        SyncWorker.soon(this)
     }
 
     override fun onNewIntent(intent: Intent) {

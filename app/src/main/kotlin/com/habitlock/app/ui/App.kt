@@ -33,7 +33,7 @@ import com.habitlock.core.model.*
 import com.habitlock.core.schedule.*
 import java.time.LocalDate
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.Brush
 import com.habitlock.app.account.Account
 import com.habitlock.core.sync.SupabaseException
 
@@ -77,9 +77,12 @@ private fun SignedIn(vm: MainViewModel, data: Snapshot) {
         }
     }
     Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.BottomCenter) {
-        Column(Modifier.navigationBarsPadding()) {
+        val tabs = TABS.any { it.route == route }
+        // Lists fade out behind the tab bar instead of showing up again below it.
+        val fade = if (tabs) Modifier.background(Brush.verticalGradient(0f to Color.Transparent, .45f to Colors.Black)) else Modifier
+        Column(fade.navigationBarsPadding()) {
             ToastBar(vm)
-            if (TABS.any { it.route == route }) TabBar(route, vm)
+            if (tabs) TabBar(route, vm)
         }
     }
 }
@@ -132,7 +135,7 @@ private fun TabBar(route: Route, vm: MainViewModel) {
 @Composable
 fun Page(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+        Modifier.fillMaxSize().imePadding().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(start = 22.dp, end = 22.dp, bottom = 120.dp),
         content = content,
     )

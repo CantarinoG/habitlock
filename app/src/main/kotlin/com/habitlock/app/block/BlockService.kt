@@ -86,6 +86,11 @@ class BlockService : Service() {
         val real = container.schedule.blocking(data.habits, data.entries, now).firstOrNull()
         if (real != null) testing.value = null
         val current = real ?: testing.value
+        if (current == null && BlockState.capturing.value) {
+            // The photo is being judged, and a rejection needs the block again right away.
+            overlay.hide()
+            return true
+        }
         if (current == null || !Settings.canDrawOverlays(this)) {
             overlay.hide()
             return false

@@ -23,6 +23,7 @@ import com.habitlock.core.model.Proof
 import com.habitlock.core.model.Reminder
 import com.habitlock.core.model.Status
 import com.habitlock.core.sync.SupabaseException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -212,8 +213,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Returns a message to show, or null once signed in. */
-    suspend fun authenticate(create: Boolean, email: String, password: String): String? = try {
+    /**
+     * Returns a message to show, or null once signed in. Runs in the view model's scope because
+     * the sign-in screen disappears, and its own scope with it, before the first sync is done.
+     */
+    suspend fun authenticate(create: Boolean, email: String, password: String): String? =
+        viewModelScope.async { signIn(create, email, password) }.await()
+
+    private suspend fun signIn(create: Boolean, email: String, password: String): String? = try {
         if (create) container.account.signUp(email, password) else container.account.signIn(email, password)
         stack = listOf(Route.Today)
         if (!create) container.account.sync()

@@ -32,6 +32,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
+/** 23:59, so a new habit has the whole day unless the user wants it stricter. */
+private const val END_OF_DAY = 23 * 60 + 59
+
 sealed interface Route {
     data object Today : Route
     data object History : Route
@@ -64,7 +67,7 @@ data class Draft(
     val remindAt: Int = 19 * 60,
     val every: String = "10",
     val fails: Boolean = true,
-    val failAt: Int = 22 * 60,
+    val failAt: Int = END_OF_DAY,
 ) {
     /** The first thing that stops it from being saved, if anything. */
     fun problem(): String? = when {
@@ -91,7 +94,7 @@ data class Draft(
             categoryId = h.categoryId, subcategoryId = h.subcategoryId,
             startDate = if (copy) LocalDate.now() else LocalDate.parse(h.startDate), time = h.time, days = h.days, proof = h.proof,
             prompt = h.prompt, reminder = h.reminder, remindAt = h.remindAt, every = h.everyMinutes.toString(),
-            fails = h.failAt != null, failAt = h.failAt ?: (h.remindAt + 60).coerceAtMost(23 * 60 + 59),
+            fails = h.failAt != null, failAt = h.failAt ?: END_OF_DAY,
         )
     }
 }
@@ -156,7 +159,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val next = ((LocalTime.now().hour + 1) * 60).coerceAtMost(22 * 60)
         draft = Draft(
             categoryId = category?.id, subcategoryId = category?.let { data.children(it.id).firstOrNull()?.id },
-            time = next, remindAt = next, failAt = (next + 60).coerceAtMost(23 * 60 + 59),
+            time = next, remindAt = next,
         )
         push(Route.Edit)
     }

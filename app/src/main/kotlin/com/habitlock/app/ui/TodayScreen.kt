@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -80,12 +79,12 @@ fun TodayScreen(vm: MainViewModel, data: Snapshot, signInNeeded: Boolean) {
     val done = list.count { it.status == Status.Done }
     val next = list.firstOrNull { it.status == Status.Open }
     Page {
-        BigClock(minutes, today, Modifier.padding(top = 34.dp))
-        if (list.isNotEmpty()) Text("$done of ${list.size} complete", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Title("Today", modifier = Modifier.padding(top = 18.dp))
+        if (list.isNotEmpty()) Muted("$done of ${list.size} complete", Modifier.padding(top = 4.dp))
         if (signInNeeded) {
             Btn("Sign in again to keep syncing", Modifier.fillMaxWidth().padding(top = 20.dp)) { vm.push(Route.SignIn) }
         }
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(18.dp))
         when {
             data.habits.isEmpty() -> EmptyCard("No habits yet", "Add the first one and choose how firmly it should remind you.") {
                 Btn("New habit", Modifier.fillMaxWidth(), Tone.Main, onClick = vm::newHabit)

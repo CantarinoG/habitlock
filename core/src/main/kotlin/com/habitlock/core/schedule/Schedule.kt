@@ -76,6 +76,19 @@ class Schedule(private val zone: ZoneId = ZoneId.systemDefault()) {
 
     fun failTimePassed(habit: Habit, date: LocalDate, now: Long) = habit.failAt?.let { millis(date, it) <= now } ?: false
 
+    /** When this habit next calls for attention: [now] while it is already ringing or blocking, null if never. */
+    fun nextReminder(habit: Habit, entries: Map<String, Entry>, now: Long): Long? {
+        val today = dateOf(now)
+        val first = maxOf(today, LocalDate.parse(habit.startDate), dateOf(habit.activeFrom))
+        for (offset in 0L..14L) {
+            val o = occurrences(listOf(habit), entries, first.plusDays(offset)).firstOrNull()?.takeIf { it.status == Status.Open } ?: continue
+            val insists = habit.reminder == Reminder.Repeat || habit.reminder == Reminder.Block
+            if (o.date == today && insists && canRemind(o, now)) return now
+            millis(o.date, habit.remindAt).takeIf { it > now && it > habit.activeFrom }?.let { return it }
+        }
+        return null
+    }
+
     /** The next instant at which anything happens (a reminder, a repeat, a fail time, midnight during a block). */
     fun nextWake(habits: List<Habit>, entries: Map<String, Entry>, fired: Fired, now: Long): Long? {
         val today = dateOf(now)

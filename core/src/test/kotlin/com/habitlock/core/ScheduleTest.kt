@@ -112,4 +112,24 @@ class ScheduleTest {
         assertEquals(Tally(2, 3), stats.subcategories.single().second)
         assertEquals(2, streak(entries))
     }
+
+    @Test fun `next reminder is the first open one still ahead`() {
+        val thu = wed.plusDays(1)
+        val done = map(Entry.of("h", wed, Status.Done, 1))
+        assertEquals(at(16, 30), s.nextReminder(habit(), emptyMap(), at(9)))
+        assertEquals(at(16, 30, thu), s.nextReminder(habit(), done, at(9)), "already done today")
+        assertEquals(at(16, 30, thu), s.nextReminder(habit(), emptyMap(), at(16, 40)), "went off already")
+        assertEquals(at(16, 30, thu), s.nextReminder(habit(activeFrom = at(16, 35)), emptyMap(), at(16, 35)), "added too late for today")
+        assertEquals(at(16, 30, wed.plusDays(7)), s.nextReminder(habit(days = 4), emptyMap(), at(18)), "Wednesdays only")
+        val later = LocalDate.parse("2027-03-01")
+        assertEquals(at(16, 30, later), s.nextReminder(habit(start = "2027-03-01"), emptyMap(), at(9)), "starts months ahead")
+        assertNull(s.nextReminder(habit(days = 0), emptyMap(), at(9)))
+    }
+
+    @Test fun `a block or repeating alarm in progress counts as now`() {
+        for (r in listOf(Reminder.Block, Reminder.Repeat)) {
+            assertEquals(at(16, 40), s.nextReminder(habit(r), emptyMap(), at(16, 40)))
+            assertEquals(at(16, 30, wed.plusDays(1)), s.nextReminder(habit(r), emptyMap(), at(17, 5)), "failed by now")
+        }
+    }
 }

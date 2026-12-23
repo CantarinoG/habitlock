@@ -108,6 +108,7 @@ private fun AccountSection(vm: MainViewModel) {
                 // Signing out erases this phone's copy, so upload first and warn if that fails.
                 vm.trySync()
                 confirm = if (vm.unsynced.value > 0) "Some changes are not uploaded yet and will be lost. Sign out anyway?"
+                else if (vm.photosWaiting()) "Some photos are still waiting to be checked and will be deleted. Sign out anyway?"
                 else "Your habits stay in your account and leave this phone. Reminders stop until you sign in again."
             }
         }

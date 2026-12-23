@@ -85,5 +85,8 @@ class PhotoChecks(
         return verdict
     }
 
-    fun clear() { folder.deleteRecursively() }
+    fun anyWaiting() = folder.listFiles().orEmpty().isNotEmpty()
+
+    /** Waits for a check in progress, so it cannot write into an account that was just left. */
+    suspend fun clear() = lock.withLock { folder.deleteRecursively() }
 }

@@ -5,8 +5,10 @@ blocking the phone until the habit is done, and a photo can be checked by Gemini
 (your own API key) before a habit counts as complete.
 
 - Categories and subcategories, each with its own icon and colour, and history for both
-- Four kinds of reminder: notification, alarm, repeating alarm, or a phone block that only
+- Any mix of reminders: notification, alarm, repeating alarm, and a phone block that only
   lets essential apps through
+- Completed by hand, by a photo, or by opening an app you link to the habit
+- A test mode in which blocks appear on time but can be closed
 - A fail time, after which an unfinished habit counts as failed
 - Works offline and syncs when there is a connection. Only signing in needs one.
 

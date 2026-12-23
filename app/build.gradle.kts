@@ -14,8 +14,10 @@ android {
         applicationId = "com.habitlock.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes its run number, so each release can be installed over the previous one.
+        val build = providers.gradleProperty("buildNumber").getOrElse("1").toInt()
+        versionCode = build
+        versionName = "0.1.$build"
         // Both values are public by design: row level security protects the data.
         val supabaseUrl = providers.gradleProperty("supabaseUrl").getOrElse("https://qbznwaknuomjqrqrfmep.supabase.co")
         val geminiUrl = providers.gradleProperty("geminiUrl").getOrElse("https://generativelanguage.googleapis.com/v1beta")
@@ -26,8 +28,21 @@ android {
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable__x0GZ1VaiMRs7R1o1aA3ng_hPJahaur\"")
     }
 
+    // The key lives outside the repository. Without it a release build comes out unsigned.
+    val keystore = rootProject.file("release.jks")
+    val keystorePassword = providers.environmentVariable("HABITLOCK_KEYSTORE_PASSWORD").orNull
+    if (keystore.exists() && !keystorePassword.isNullOrEmpty()) {
+        signingConfigs.create("release") {
+            storeFile = keystore
+            storePassword = keystorePassword
+            keyAlias = "habitlock"
+            keyPassword = keystorePassword
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
         }
     }

@@ -10,6 +10,12 @@ import com.habitlock.app.account.Account
 import com.habitlock.app.container
 import com.habitlock.app.data.AppSettings
 import com.habitlock.app.data.Snapshot
+import com.habitlock.app.photo.CaptureActivity
+import com.habitlock.app.photo.ReviewWorker
+import com.habitlock.core.ai.GeminiException
+import com.habitlock.core.ai.GeminiModel
+import com.habitlock.core.ai.Verdict
+import com.habitlock.core.ai.pickModel
 import com.habitlock.core.model.Category
 import com.habitlock.core.model.Entry
 import com.habitlock.core.model.Habit
@@ -139,7 +145,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Completes the habit, or asks for the photo it needs. */
     fun complete(habit: Habit, date: LocalDate) {
-        if (habit.proof == Proof.Photo) say("Photo checks are not available yet") else setStatus(habit, date, Status.Done)
+        if (habit.proof == Proof.Photo) CaptureActivity.open(getApplication(), habit.id, date) else setStatus(habit, date, Status.Done)
     }
 
     fun newHabit() {
@@ -224,6 +230,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             else -> "Something went wrong. Try again."
         }
     }
+
+    /** Checks the key by listing the models it can use. Returns them, or says why it could not. */
+    suspend fun checkKey(): List<GeminiModel> {
+        val config = settingsRepo.geminiConfig() ?: return emptyList<GeminiModel>().also { say("Paste a key first") }
+        return try {
+            val models = container.gemini.listModels(config.apiKey)
+            pickModel(models, config.model)?.let { settingsRepo.setModel(it) }
+            say("The key works")
+            ReviewWorker.soon(getApplication()) // Photos may have been waiting for a working key.
+            models.filter { m -> "flash" in m.id && listOf("image", "tts", "live", "audio").none { it in m.id } }
+        } catch (e: GeminiException) {
+            say(
+                when (e.kind) {
+                    GeminiException.Kind.Auth -> "Gemini does not accept this key"
+                    GeminiException.Kind.Network -> "No connection"
+                    else -> "Gemini did not answer. Try again."
+                },
+            )
+            emptyList()
+        }
+    }
+
+    suspend fun tryPrompt(draft: Draft, jpeg: ByteArray): Verdict = container.photos.judge(draft.title, draft.prompt, jpeg)
 
     fun syncNow() = viewModelScope.launch { say(syncMessage(container.account.sync())) }
 

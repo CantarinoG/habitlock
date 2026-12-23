@@ -16,7 +16,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habitlock.app.container
+import com.habitlock.app.photo.CaptureActivity
 import com.habitlock.app.ui.*
+import com.habitlock.core.model.Proof
 import com.habitlock.core.model.Reminder
 import com.habitlock.core.model.Status
 import com.habitlock.core.schedule.Occurrence
@@ -68,6 +70,11 @@ class AlarmActivity : ComponentActivity() {
     }
 
     private suspend fun complete(o: Occurrence) {
-        container.habits.setStatus(o.habit.id, o.date, Status.Done)
+        if (o.habit.proof == Proof.Photo) {
+            AlarmService.silence(this)
+            CaptureActivity.open(this, o.habit.id, o.date)
+        } else {
+            container.habits.setStatus(o.habit.id, o.date, Status.Done)
+        }
     }
 }

@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.habitlock.app.container
 import com.habitlock.app.data.Snapshot
+import com.habitlock.app.photo.CaptureActivity
 import com.habitlock.app.reminders.AlarmService
 import com.habitlock.app.reminders.Notifications
 import com.habitlock.app.ui.defaultEssentialApps
@@ -119,9 +120,14 @@ class BlockService : Service() {
     }
 
     private fun complete(o: Occurrence) {
-        if (o.habit.proof == Proof.Manual) {
-            if (testing.value != null) testing.value = null
-            else scope.launch { container.habits.setStatus(o.habit.id, o.date, Status.Done) }
+        when {
+            o.habit.proof == Proof.Photo -> {
+                // Give the camera a moment to open. If it never does, the block comes back.
+                standAsideUntil = SystemClock.elapsedRealtime() + CAMERA_OPEN_MS
+                CaptureActivity.open(this, o.habit.id, o.date, test = testing.value != null)
+            }
+            testing.value != null -> testing.value = null
+            else -> scope.launch { container.habits.setStatus(o.habit.id, o.date, Status.Done) }
         }
     }
 
@@ -133,6 +139,7 @@ class BlockService : Service() {
     }
 
     companion object {
+        private const val CAMERA_OPEN_MS = 3_000L
         private const val OPEN_TIMEOUT_MS = 6_000L
 
         /** Without usage access nobody can tell which app is open, so the pass simply runs out. */

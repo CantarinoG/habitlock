@@ -71,6 +71,18 @@ object Notifications {
         manager(context).notify(o.habit.id, 0, notification)
     }
 
+    /** The verdict on a photo that had been waiting for a connection. */
+    fun photoResult(context: Context, habit: Habit, title: String, note: String) {
+        val notification = NotificationCompat.Builder(context, REMINDERS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(note)
+            .setContentIntent(openHabit(context, habit.id))
+            .setAutoCancel(true)
+            .build()
+        manager(context).notify("photo:${habit.id}", 0, notification)
+    }
+
     fun cancel(context: Context, habitId: String) = manager(context).cancel(habitId, 0)
 
     fun alarm(context: Context, title: String, open: PendingIntent): Notification = NotificationCompat.Builder(context, ALARMS)

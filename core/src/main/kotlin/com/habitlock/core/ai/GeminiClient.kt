@@ -24,12 +24,12 @@ sealed interface GeminiPart {
     class Inline(val mimeType: String, val data: ByteArray) : GeminiPart
 }
 
-/** Keeps [current] if the account still offers it; otherwise picks a cheap, fast model. */
+/** Keeps [current] if the account still offers it; otherwise picks a fast one with a free tier. */
 fun pickModel(available: List<GeminiModel>, current: String): String? {
     if (available.any { it.id == current }) return current
     val usable = available.filterNot { m -> listOf("preview", "exp", "image", "tts", "live", "thinking").any { it in m.id } }
         .ifEmpty { available }
-    return usable.firstOrNull { "flash-lite" in it.id }?.id
+    return usable.lastOrNull { "flash" in it.id && "lite" !in it.id }?.id
         ?: usable.firstOrNull { "flash" in it.id }?.id
         ?: usable.firstOrNull()?.id
 }

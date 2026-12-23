@@ -39,7 +39,7 @@ import java.time.LocalDate
 fun DetailScreen(vm: MainViewModel, data: Snapshot, habitId: String) {
     val habit = data.habit(habitId)
     if (habit == null) { LaunchedEffect(Unit) { vm.back() }; return }
-    val (_, today) = rememberNow()
+    val (minutes, today) = rememberNow()
     val schedule = remember(today) { Schedule() }
     val status = schedule.occurrences(listOf(habit), data.entries, today).firstOrNull()?.status
     val kind = data.kindOf(habit)
@@ -85,6 +85,7 @@ fun DetailScreen(vm: MainViewModel, data: Snapshot, habitId: String) {
         Fact("Repeats", "${daysText(habit.days)} at ${hm(habit.time)}")
         Fact("Proof", if (habit.proof == Proof.Photo) "Photo checked by Gemini" else "You mark it")
         Fact("Reminder", reminderText(habit))
+        Fact("Next", remember(habit, data, minutes) { nextText(habit, data.entries) }.removePrefix("Next ").replaceFirstChar(Char::uppercase))
         Fact("Fails", habit.failAt?.let { "If not complete by ${hm(it)}" } ?: "Never on its own")
         if (month.total > 0) Section("${month.done} of ${month.total} complete this month" + if (streak > 1) ", $streak in a row" else "")
         else Section("History")

@@ -8,6 +8,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -125,25 +128,27 @@ private fun AccountSection(vm: MainViewModel) {
 private fun BlockingSection(vm: MainViewModel) {
     val context = LocalContext.current
     val settings by vm.settings.collectAsState()
-    val data by vm.data.collectAsState()
     val names by produceState("", settings.allowedApps) {
         val chosen = BlockService.essentialApps(context)
         value = loadLaunchableApps(context).filter { it.packageName in chosen }.joinToString(", ") { it.label }.ifEmpty { "None" }
     }
     Section("Blocking")
     SettingRow("Essential apps", names) { vm.push(Route.Apps) }
-    SettingRow("Test mode", "Shows the block screen now. You can close it at any time, and nothing is saved.", "Start", Colors.Champagne) {
-        val habits = data?.habits.orEmpty()
-        val habit = habits.firstOrNull { it.reminder == Reminder.Block } ?: habits.firstOrNull()
-        when {
-            habit == null -> vm.say("Add a habit first")
-            !SystemSettings.canDrawOverlays(context) -> {
-                vm.say("Allow Habitlock to display over other apps first")
-                context.open(SystemSettings.overlayIntent(context))
-            }
-            else -> BlockService.test(context, Occurrence(habit, LocalDate.now(), Status.Open))
-        }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp))
+            .toggleable(settings.testMode, role = Role.Switch, onValueChange = vm::setTestMode).padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) { Text("Test mode"); Muted("Blocks still appear on time, but you can close them.") }
+        Switch(
+            settings.testMode, null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Colors.OnChampagne, checkedTrackColor = Colors.Champagne,
+                uncheckedThumbColor = Colors.Mute, uncheckedTrackColor = Colors.Pill, uncheckedBorderColor = Colors.Mute,
+            ),
+        )
     }
+    Hairline()
 }
 
 private fun Context.open(intent: Intent) {

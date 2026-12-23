@@ -2,12 +2,15 @@ package com.habitlock.app.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.habitlock.core.ai.GeminiConfig
+import com.habitlock.core.model.Entry
+import com.habitlock.core.schedule.Occurrence
 import com.habitlock.core.sync.Session
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -24,7 +27,13 @@ data class AppSettings(
     val lastSyncAt: Long? = null,
     /** Manual setup steps the user confirmed, which Android gives no way to check. */
     val confirmedSteps: Set<String> = emptySet(),
+    /** Blocks still appear on time, but each one can be closed. */
+    val testMode: Boolean = false,
+    /** Entry ids of the blocks closed in test mode. */
+    val closedBlocks: Set<String> = emptySet(),
 ) {
+    fun isClosed(o: Occurrence) = testMode && Entry.idFor(o.habit.id, o.date) in closedBlocks
+
     companion object {
         /** Google keeps this alias pointing at its current Flash model, which has a free tier. */
         const val DEFAULT_MODEL = "gemini-flash-latest"
@@ -36,7 +45,7 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
     private val prefs = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
     val settings: Flow<AppSettings> = prefs.map { p ->
-        AppSettings(p[API_KEY] != null, p[MODEL] ?: AppSettings.DEFAULT_MODEL, p[ALLOWED], p[LAST_SYNC], p[STEPS].orEmpty())
+        AppSettings(p[API_KEY] != null, p[MODEL] ?: AppSettings.DEFAULT_MODEL, p[ALLOWED], p[LAST_SYNC], p[STEPS].orEmpty(), p[TEST_MODE] == true, p[CLOSED].orEmpty())
     }
 
     /** Null when signed out. */
@@ -59,6 +68,14 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
     suspend fun setLastSync(at: Long?) = store.edit { if (at == null) it.remove(LAST_SYNC) else it[LAST_SYNC] = at }
     suspend fun confirmStep(step: String) = store.edit { it[STEPS] = it[STEPS].orEmpty() + step }
 
+    /** Either way it starts clean, so leaving test mode brings back a block that is still due. */
+    suspend fun setTestMode(on: Boolean) = store.edit { it[TEST_MODE] = on; it.remove(CLOSED) }
+
+    suspend fun closeBlock(o: Occurrence) = store.edit {
+        // Only the same day can still block, so older ones are dropped.
+        it[CLOSED] = it[CLOSED].orEmpty().filter { id -> id.endsWith(o.date.toString()) }.toSet() + Entry.idFor(o.habit.id, o.date)
+    }
+
     suspend fun geminiConfig(): GeminiConfig? {
         val p = prefs.first()
         val key = p[API_KEY]?.let { runCatching { cipher.decrypt(it) }.getOrNull() } ?: return null
@@ -77,6 +94,8 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
         val SESSION = stringPreferencesKey("session_enc")
         val CURSOR = stringPreferencesKey("sync_cursor")
         val LAST_SYNC = longPreferencesKey("last_sync")
+        val TEST_MODE = booleanPreferencesKey("test_mode")
+        val CLOSED = stringSetPreferencesKey("closed_blocks")
         val STEPS = stringSetPreferencesKey("confirmed_steps")
     }
 }

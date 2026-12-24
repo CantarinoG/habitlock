@@ -126,4 +126,39 @@ class PhotoJudgeTest {
         assertEquals(Verdict.Unavailable(Verdict.Reason.BadKey), verdict { HttpResponse(400, "API key not valid") })
         assertEquals(Verdict.Unavailable(Verdict.Reason.Other), verdict { answer("nonsense") })
     }
+
+    private val models = listOf("gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-carbon", "gemini-3.1-flash-image", "gemini-3.8-flash-tts", "gemini-flash-latest")
+
+    @Test fun `falls back only to plain flash models, newest first`() {
+        val all = models.map { GeminiModel(it, it) }
+        assertEquals(listOf("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"), fallbackModels(all, "gemini-flash-latest"))
+        assertEquals(listOf("gemini-3.6-flash", "gemini-3.5-flash-lite"), fallbackModels(all, "gemini-3.8-flash"))
+    }
+
+    /** What the judge says, and the models it asked, when each model replies as given. */
+    private suspend fun asked(reply: (String) -> HttpResponse): Pair<Verdict, List<String>> {
+        val list = models.joinToString(",") { """{"name":"models/$it","supportedGenerationMethods":["generateContent"]}""" }
+        fun model(url: String) = url.substringAfter("/models/").substringBefore(':')
+        val http = FakeHttp { method, url, _ -> if (method == "GET") HttpResponse(200, """{"models":[$list]}""") else reply(model(url)) }
+        val verdict = PhotoJudge(GeminiClient(http)) { GeminiConfig("k", "gemini-flash-latest") }.judge("Water", "Empty bottle", byteArrayOf(1))
+        return verdict to http.calls.filter { it.method == "POST" }.map { model(it.url) }
+    }
+
+    @Test fun `asks other models when the chosen one gives no answer`() = runTest {
+        val yes = answer("""{"passed":true,"feedback":"Empty."}""")
+        for (failure in listOf(HttpResponse(429, ""), HttpResponse(503, ""), HttpResponse(404, ""), answer("nonsense"))) {
+            val (verdict, asked) = asked { if (it == "gemini-3.5-flash-lite") yes else failure }
+            assertEquals(Verdict.Accepted("Empty."), verdict)
+            assertEquals(listOf("gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash-lite"), asked)
+        }
+        val (none, all) = asked { HttpResponse(429, "") }
+        assertEquals(Verdict.Unavailable(Verdict.Reason.RateLimited), none)
+        assertEquals(4, all.size)
+    }
+
+    @Test fun `a rejection, a bad key or no connection is not taken elsewhere`() = runTest {
+        assertEquals(1, asked { answer("""{"passed":false,"feedback":"Full."}""") }.second.size)
+        assertEquals(1, asked { HttpResponse(403, "") }.second.size)
+        assertEquals(1, asked { throw IOException("x") }.second.size)
+    }
 }

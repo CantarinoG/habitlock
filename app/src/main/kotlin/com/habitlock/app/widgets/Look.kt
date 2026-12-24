@@ -101,7 +101,7 @@ object Pictures {
 
     fun badge(context: Context, icon: String?, color: Color, size: Dp) = make(context, "badge $icon ${color.toArgb()}", size, size) { density ->
         val side = width.toFloat()
-        drawRoundRect(RectF(0f, 0f, side, side), side / 3, side / 3, ink(color.copy(alpha = .17f).compositeOver(Colors.Black)))
+        drawRoundRect(RectF(0f, 0f, side, side), side / 3, side / 3, ink(color.copy(alpha = .17f)))
         val scale = side * .68f / 200
         translate(side * .16f, side * .16f)
         scale(scale, scale)
@@ -143,7 +143,7 @@ object Pictures {
                 val done = day.count { it == Status.Done }
                 val slot = RectF(left, edge, left + bar, bottom)
                 if (day.isNotEmpty()) {
-                    drawRoundRect(slot, round, round, ink(Color(0xFF1F1C1A)))
+                    drawRoundRect(slot, round, round, ink(Colors.Ink.copy(alpha = .12f)))
                     if (done > 0) {
                         val fill = RectF(slot).apply { top = bottom - (bottom - edge) * done / day.size }
                         drawRoundRect(fill, round, round, ink(if (done == day.size) color else color.copy(alpha = .6f).compositeOver(Colors.Black)))

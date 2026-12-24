@@ -34,6 +34,18 @@ fun pickModel(available: List<GeminiModel>, current: String): String? {
         ?: usable.firstOrNull()?.id
 }
 
+/**
+ * Models to try when [failed] gives no answer, best first. Only plain Flash and Flash-Lite ones: Google offers those
+ * for free, and nothing in the API tells which others are. The two kinds alternate, since the newest Flash may be
+ * the very model that just failed under another name.
+ */
+fun fallbackModels(available: List<GeminiModel>, failed: String, limit: Int = 3): List<String> {
+    val plain = Regex("""gemini-(\d+(?:\.\d+)?)-flash(-lite)?""")
+    val (lite, full) = available.map { it.id }.filter { it != failed }.mapNotNull(plain::matchEntire)
+        .sortedByDescending { it.groupValues[1].toDouble() }.partition { it.groupValues[2].isNotEmpty() }
+    return (0 until maxOf(lite.size, full.size)).flatMap { listOfNotNull(full.getOrNull(it), lite.getOrNull(it)) }.map { it.value }.take(limit)
+}
+
 class GeminiException(val kind: Kind, message: String, cause: Throwable? = null) : Exception(message, cause) {
     enum class Kind { Network, Auth, RateLimited, Server, BadRequest, BadResponse }
 }

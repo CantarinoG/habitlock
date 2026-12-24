@@ -240,6 +240,7 @@ private fun GeminiSection(vm: MainViewModel) {
         }
     }
     if (settings.hasApiKey) Muted("Model: ${settings.geminiModel}" + if (models.isEmpty()) "" else ". Tap another to change it.", Modifier.padding(top = 12.dp, bottom = 4.dp))
+    if (settings.hasApiKey) Muted("If it cannot answer, other free Flash models are tried.", Modifier.padding(bottom = 4.dp))
     for (m in models) SettingRow(m.displayName, m.id, if (m.id == settings.geminiModel) "In use" else null, Colors.Champagne) {
         scope.launch { vm.settingsRepo.setModel(m.id) }
     }

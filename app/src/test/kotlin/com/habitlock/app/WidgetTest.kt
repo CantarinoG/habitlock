@@ -97,6 +97,15 @@ class WidgetTest {
         assertTrue("Drink a glass of water" in draw("today-tall", 300) { TodayContent(data, at(8), schedule) })
     }
 
+    @Test fun `stretched to four rows it shows six habits below the card`() {
+        val more = habits + listOf(
+            habit("e", "Walk for 20 minutes", 12, "health", null), habit("f", "Read ten pages", 19, "home", null), habit("g", "Water the plants", 17, "home", null),
+        )
+        val texts = draw("today-full", 420) { TodayContent(data.copy(habits = more), at(8), schedule) }
+        assertEquals(6, more.count { it.title in texts.drop(5) })
+        assertEquals("finished ones come last", "Drink a glass of water", texts[texts.size - 2])
+    }
+
     private fun stats(name: String, shown: String?, span: Int, category: String? = "health", data: Snapshot = this.data) =
         draw(name) { StatsContent(data, at(8), schedule, category, shown, span, Intent(context, StatsSetupActivity::class.java)) }
 
@@ -128,6 +137,8 @@ class WidgetTest {
     @Test fun `exactly two habits fit below the card on different phones`() {
         assertEquals(50.dp, rowHeight(202.dp))
         assertEquals(41.dp, rowHeight(184.dp))
-        assertEquals("a stretched widget shows more of them", 48.dp, rowHeight(300.dp))
+        assertEquals("a stretched widget shows more of them", 49.5.dp, rowHeight(300.dp))
+        assertEquals("six at four rows", 53.dp, rowHeight(420.dp))
+        assertEquals("a tiny one still scrolls", 40.dp, rowHeight(110.dp))
     }
 }

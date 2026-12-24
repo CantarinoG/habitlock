@@ -8,10 +8,12 @@ import android.util.Log
 import com.habitlock.app.block.BlockService
 import com.habitlock.app.data.HabitRepository
 import com.habitlock.app.data.SettingsRepository
+import com.habitlock.app.widgets.Widgets
 import com.habitlock.core.model.Entry
 import com.habitlock.core.model.Reminder
 import com.habitlock.core.model.Status
 import com.habitlock.core.schedule.Schedule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,7 +27,19 @@ class ReminderEngine(private val context: Context, private val habits: HabitRepo
     private val lock = Mutex()
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
-    suspend fun refresh() = lock.withLock {
+    suspend fun refresh() {
+        lock.withLock { apply() }
+        // Reminders come first, and never fail because of a widget.
+        try {
+            Widgets.refresh(context, habits.snapshot(), schedule())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Habitlock", "Could not redraw the widgets", e)
+        }
+    }
+
+    private suspend fun apply() {
         val s = schedule()
         val now = System.currentTimeMillis()
         val overdue = habits.snapshot().let { s.overdue(it.habits, it.entries, now) }

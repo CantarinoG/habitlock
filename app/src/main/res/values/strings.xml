@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">Habitlock</string>
     <string name="block_guard_description">Closes the notification shade while Habitlock is blocking the phone, so it cannot be used to get around the block. It reads nothing from your screen.</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_description">The next habit and the rest of your day</string>
+    <string name="widget_stats">Stats</string>
+    <string name="widget_stats_description">How much of a category you complete</string>
 </resources>

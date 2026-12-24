@@ -212,9 +212,10 @@ class CaptureActivity : ComponentActivity() {
     }
 
     companion object {
-        fun open(context: Context, habitId: String, date: LocalDate) = context.startActivity(
+        fun open(context: Context, habitId: String, date: LocalDate) = context.startActivity(intent(context, habitId, date))
+
+        fun intent(context: Context, habitId: String, date: LocalDate): Intent =
             Intent(context, CaptureActivity::class.java).putExtra("habit", habitId).putExtra("date", date.toString())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

@@ -29,6 +29,7 @@ import com.habitlock.core.sync.SupabaseException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -179,6 +180,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             habit.proof == Proof.Photo -> CaptureActivity.open(getApplication(), habit.id, date)
             openApp && habit.openApp?.let { LinkedApp.open(getApplication(), habit.id, date, it) } == true -> Unit
             else -> setStatus(habit, date, Status.Done)
+        }
+    }
+
+    /** For the widget's plus, which can be what starts the app. Leaves a habit that is being edited alone. */
+    fun newHabitWhenReady() {
+        viewModelScope.launch {
+            data.first { it != null }
+            if (draft == null) newHabit()
         }
     }
 

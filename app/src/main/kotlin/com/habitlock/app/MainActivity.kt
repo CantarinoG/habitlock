@@ -36,9 +36,13 @@ class MainActivity : ComponentActivity() {
 
     private fun open(intent: Intent) {
         intent.getStringExtra(EXTRA_HABIT)?.let(vm::openHabit)
+        // Coming back from the recent apps repeats the old intent, which should not start another habit.
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (intent.getBooleanExtra(EXTRA_NEW, false) && !again) vm.newHabitWhenReady()
     }
 
     companion object {
         const val EXTRA_HABIT = "habit"
+        const val EXTRA_NEW = "new"
     }
 }

@@ -9,6 +9,7 @@ blocking the phone until the habit is done, and a photo can be checked by Gemini
   lets essential apps through
 - Completed by hand, by a photo, or by opening an app you link to the habit
 - A test mode in which blocks appear on time but can be closed
+- Home screen widgets: today's habits, and how much of a category gets done
 - A fail time, after which an unfinished habit counts as failed
 - Works offline and syncs when there is a connection. Only signing in needs one.
 

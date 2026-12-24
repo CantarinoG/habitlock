@@ -29,7 +29,13 @@ object Widgets {
         )
         if (placed.isEmpty()) return alarms.cancel(wake)
         // Not a waking alarm: nobody sees a widget while the phone sleeps, and it goes off as soon as it wakes.
-        alarms.set(AlarmManager.RTC, nextRedraw(data, schedule, time), wake)
+        val next = nextRedraw(data, schedule, time)
+        try {
+            alarms.setExact(AlarmManager.RTC, next, wake)
+        } catch (e: SecurityException) {
+            // Can be up to an hour late.
+            alarms.set(AlarmManager.RTC, next, wake)
+        }
         TodayWidget().updateAll(context)
         StatsWidget().updateAll(context)
     }

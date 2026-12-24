@@ -56,6 +56,7 @@ import com.habitlock.core.schedule.Occurrence
 import com.habitlock.core.schedule.Schedule
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /** The next habit with its button, and the rest of the day below. */
 class TodayWidget : GlanceAppWidget() {
@@ -126,8 +127,11 @@ private val HEAD = 44.dp
 private val CARD = 54.dp
 private val GAP = 4.dp
 
-/** Phones differ in how high two rows of icons are. At that size exactly two habits should show below the card. */
-fun rowHeight(widget: Dp): Dp = ((widget - HEAD - CARD - GAP) / 2).takeIf { it in 40.dp..58.dp } ?: 48.dp
+/** Phones differ in how high a row of icons is, so the rows stretch a little to end with a whole habit. */
+fun rowHeight(widget: Dp): Dp {
+    val room = widget - HEAD - CARD - GAP
+    return (room / (room / 50.dp).roundToInt().coerceAtLeast(1)).coerceIn(40.dp, 60.dp)
+}
 
 @Composable
 private fun Next(o: Occurrence, data: Snapshot, minutes: Long) {

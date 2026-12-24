@@ -33,10 +33,13 @@ object LinkedApp {
         return true
     }
 
+    fun intent(context: Context, habitId: String, date: LocalDate, packageName: String?): Intent =
+        Intent(context, OpenAppActivity::class.java).putExtra("habit", habitId).putExtra("date", date.toString()).putExtra("app", packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     fun pending(context: Context, o: Occurrence): PendingIntent = PendingIntent.getActivity(
         context, o.habit.id.hashCode(),
-        Intent(context, OpenAppActivity::class.java).putExtra("habit", o.habit.id).putExtra("date", o.date.toString()).putExtra("app", o.habit.openApp)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        intent(context, o.habit.id, o.date, o.habit.openApp),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 }

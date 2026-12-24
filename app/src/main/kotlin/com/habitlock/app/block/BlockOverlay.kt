@@ -45,7 +45,6 @@ private class Root(context: Context, private val swallowBack: Boolean) : FrameLa
 class BlockOverlay(
     private val context: Context,
     private val onComplete: (Occurrence) -> Unit,
-    private val onFail: (Occurrence) -> Unit,
     private val onClose: (Occurrence) -> Unit,
     private val onOpenApp: (String) -> Unit,
     private val onReturn: () -> Unit,
@@ -127,7 +126,6 @@ class BlockOverlay(
     private fun BlockScreen(ui: Ui) {
         val o = ui.occurrence
         val (minutes, today) = rememberNow()
-        var asking by remember(o.habit.id) { mutableStateOf(false) }
         Column(
             Modifier.fillMaxSize().background(Colors.Black).padding(start = 22.dp, end = 22.dp, top = 52.dp, bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -150,16 +148,7 @@ class BlockOverlay(
             val limit = o.habit.failAt?.let { ",\nor until it fails at ${hm(it)}" }.orEmpty()
             Muted("Your phone is blocked until this is done$limit.", align = TextAlign.Center)
             if (ui.ringing) Btn("Silence alarm", Modifier.fillMaxWidth(), onClick = onSilence)
-            if (asking) {
-                Text("Mark it failed and unlock?")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Btn("Mark failed", Modifier.weight(1f), danger = true) { onFail(o) }
-                    Btn("Keep going", Modifier.weight(1f)) { asking = false }
-                }
-            } else {
-                Btn(completeLabel(o.habit), Modifier.fillMaxWidth(), Tone.Main) { onComplete(o) }
-                Btn("I can't do this today", Modifier.fillMaxWidth(), Tone.Quiet) { asking = true }
-            }
+            Btn(completeLabel(o.habit), Modifier.fillMaxWidth(), Tone.Main) { onComplete(o) }
             Essentials()
         }
     }

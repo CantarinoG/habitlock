@@ -41,7 +41,7 @@ aside h2{font-size:16px;margin:26px 0 4px}
 #toast{position:absolute;inset:auto 24px 100px;background:#f5efe9;color:#15100c;border-radius:18px;padding:13px 18px;font-size:15px;text-align:center}
 #toast:empty{display:none}
 
-.w{background:#000;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:100%;width:100%}
+.w{background:#000;border:1.5px solid #675646;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:100%;width:100%}
 .s42{grid-column:span 4;grid-row:span 2}.s41{grid-column:span 4}.s21{grid-column:span 2}
 .top{display:flex;align-items:center;gap:10px;padding:2px 8px 0 18px}
 .top h3{font-size:20px;flex:1}
@@ -110,7 +110,7 @@ aside h2{font-size:16px;margin:26px 0 4px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:36px 28px;align-items:start}
 .cards>div>h3{font-size:18px;margin-top:14px}
 .cards>div>p{color:var(--mute);font-size:15px;max-width:44ch}
-.box{height:95px;max-width:362px}.box.tall{height:308px}.box.half{height:202px}.box.sq{max-width:175px}
+.box{height:95px;max-width:362px}.box.tall{height:415px}.box.half{height:202px}.box.sq{max-width:175px}
 @media(max-width:680px){.stage{flex-direction:column;align-items:center}aside{width:min(390px,100%)}.opts{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}}
 </style>
 </head>
@@ -147,7 +147,7 @@ aside h2{font-size:16px;margin:26px 0 4px}
 <div class="cards">
 <div><div class="box half" data-w="today"></div><h3>Today, two rows high</h3><p>The next habit with its button, then two more. Scroll for the rest of the day: open habits first, finished ones last.</p>
 </div>
-<div><div class="box tall" data-w="today"></div><h3>Today, stretched to three rows</h3><p>The same widget made taller on the home screen, with room for two more habits.</p></div>
+<div><div class="box tall" data-w="today"></div><h3>Today, stretched to four rows</h3><p>The same widget made taller on the home screen shows most of the day at once.</p></div>
 </div>
 </section>
 <script>

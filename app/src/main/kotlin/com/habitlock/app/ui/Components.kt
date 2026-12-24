@@ -174,11 +174,11 @@ fun Header(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -
 }
 
 @Composable
-fun TextAction(text: String, onClick: () -> Unit) {
+fun TextAction(text: String, color: Color = Colors.Ink, onClick: () -> Unit) {
     Box(
         Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text) }
+    ) { Text(text, color = fading(color)) }
 }
 
 @Composable

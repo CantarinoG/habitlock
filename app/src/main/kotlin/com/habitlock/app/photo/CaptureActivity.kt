@@ -58,6 +58,8 @@ class CaptureActivity : ComponentActivity() {
         data class Result(val verdict: Verdict?) : Step
     }
 
+    /** Lives here so it survives a rejected photo. */
+    private var flash by mutableStateOf(false)
     private var step by mutableStateOf<Step>(Step.Camera)
     private var target by mutableStateOf<Pair<String, LocalDate>?>(null)
 
@@ -133,7 +135,17 @@ class CaptureActivity : ComponentActivity() {
         val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
         LaunchedEffect(Unit) { if (!allowed) ask.launch(Manifest.permission.CAMERA) }
         val controller = remember { LifecycleCameraController(this@CaptureActivity) }
-        LaunchedEffect(allowed) { if (allowed) controller.bindToLifecycle(owner) }
+        // Front cameras usually have none.
+        var hasFlash by remember { mutableStateOf(false) }
+        fun checkFlash() { hasFlash = controller.cameraInfo?.hasFlashUnit() == true }
+        LaunchedEffect(allowed) {
+            if (!allowed) return@LaunchedEffect
+            controller.bindToLifecycle(owner)
+            controller.initializationFuture.addListener(::checkFlash, ContextCompat.getMainExecutor(this@CaptureActivity))
+        }
+        LaunchedEffect(flash, hasFlash) {
+            controller.imageCaptureFlashMode = if (flash && hasFlash) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+        }
         var problem by remember { mutableStateOf<String?>(null) }
 
         Header(habit.title, ::finish)
@@ -150,7 +162,9 @@ class CaptureActivity : ComponentActivity() {
         }
         problem?.let { Text(it, Modifier.padding(bottom = 10.dp), color = Colors.Fail) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (allowed && hasFlash) TextAction(if (flash) "Flash on" else "Flash off", if (flash) Colors.Champagne else Colors.Ink) { flash = !flash }
+            }
             Box(
                 Modifier.size(70.dp).border(3.dp, Colors.Ink, CircleShape).padding(8.dp).clip(CircleShape).background(if (allowed) Colors.Ink else Colors.Mute)
                     .clickable(allowed, role = Role.Button) {
@@ -170,7 +184,7 @@ class CaptureActivity : ComponentActivity() {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (allowed) TextAction("Flip") {
                     val other = if (controller.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-                    if (controller.hasCamera(other)) controller.cameraSelector = other
+                    if (controller.hasCamera(other)) { controller.cameraSelector = other; checkFlash() }
                 }
             }
         }

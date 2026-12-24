@@ -59,7 +59,6 @@ class BlockService : Service() {
         overlay = BlockOverlay(
             this,
             onComplete = ::complete,
-            onFail = { o -> scope.launch { container.habits.setStatus(o.habit.id, o.date, Status.Failed) } },
             onClose = { o ->
                 AlarmService.silence(this)
                 scope.launch { container.settings.closeBlock(o) }

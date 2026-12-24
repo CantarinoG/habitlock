@@ -85,7 +85,8 @@ class AlarmActivity : ComponentActivity() {
             }
             // With an app to open, stopping the alarm is what opens it.
             if (app == null || repeats) Btn(if (repeats) "Silence for ${o.habit.everyMinutes} min" else "Stop alarm", Modifier.fillMaxWidth()) { AlarmService.silence(this@AlarmActivity) }
-            Btn("Mark failed", Modifier.fillMaxWidth(), Tone.Quiet, danger = true) {
+            // Giving up here would lift the block.
+            if (Reminder.Block !in o.habit.reminders) Btn("Mark failed", Modifier.fillMaxWidth(), Tone.Quiet, danger = true) {
                 scope.launch { container.habits.setStatus(o.habit.id, o.date, Status.Failed) }
             }
         }

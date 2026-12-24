@@ -14,6 +14,7 @@ import com.habitlock.app.ui.hm
 import com.habitlock.app.ui.tint
 import androidx.compose.ui.graphics.toArgb
 import com.habitlock.core.model.Habit
+import com.habitlock.core.model.Reminder
 import com.habitlock.core.schedule.Occurrence
 
 object Notifications {
@@ -68,7 +69,8 @@ object Notifications {
             .setContentIntent(if (app != null) LinkedApp.pending(context, o) else openHabit(context, o.habit.id))
             .setAutoCancel(true)
             .addAction(0, if (app != null) "Details" else "Open", openHabit(context, o.habit.id))
-            .addAction(0, "Mark failed", fail(context, o))
+            // Giving up from here would lift the block.
+            .apply { if (Reminder.Block !in o.habit.reminders) addAction(0, "Mark failed", fail(context, o)) }
             .build()
         manager(context).notify(o.habit.id, 0, notification)
     }
